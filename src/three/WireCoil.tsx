@@ -6,6 +6,11 @@ export interface ScrollState {
   progress: number; // 0..1 continuous across the scroll story
   mouseX: number;
   mouseY: number;
+  dragRotY?: number;
+  dragRotX?: number;
+  dragVelY?: number;
+  dragVelX?: number;
+  isDragging?: boolean;
   overrideFinish: "auto" | "gi" | "brass" | "copper" | "steel";
 }
 
@@ -153,19 +158,19 @@ export function WireCoil({ scrollState }: WireCoilProps) {
         clayRecede * 1.45 +
         (p < 0.18 ? 1.85 : 0) * (1 - smoothstep(0.1, 0.24, p));
       const targetX = mobile ? 0 : tablet ? 0 : desktopX;
-      const baseY = mobile ? -1.08 : tablet ? -0.92 : 0;
+      const baseY = mobile ? 0 : tablet ? 0 : 0;
       const targetY =
         baseY +
         Math.sin(t * 0.7) * 0.06 +
         unfold * 0.1 -
         industrialShift * 0.18 +
         finalReform * 0.04;
-      const targetZ = mobile ? -0.25 : tablet ? -0.2 : -clayRecede * 1.8 - industrialShift * 0.6;
+      const targetZ = mobile ? 0 : tablet ? 0 : -clayRecede * 1.8 - industrialShift * 0.6;
       const heroShrink = 1 - smoothstep(0.05, 0.2, p);
       const targetScale = mobile
-        ? 0.36
+        ? 0.8
         : tablet
-          ? 0.56
+          ? 0.76
           : 0.86 - heroShrink * 0.18 - clayRecede * 0.24 + finalReform * 0.04;
 
       groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, targetX, dt * 4.5);
@@ -173,17 +178,28 @@ export function WireCoil({ scrollState }: WireCoilProps) {
       groupRef.current.position.z = THREE.MathUtils.lerp(groupRef.current.position.z, targetZ, dt * 4.5);
       groupRef.current.scale.setScalar(THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, dt * 4.5));
 
-      const mouseRotY = scrollState.current.mouseX * 0.28;
-      const mouseRotX = scrollState.current.mouseY * 0.16;
+      const st = scrollState.current;
+      if (!st.isDragging) {
+        st.dragRotY = (st.dragRotY ?? 0) + (st.dragVelY ?? 0);
+        st.dragRotX = THREE.MathUtils.clamp((st.dragRotX ?? 0) + (st.dragVelX ?? 0), -0.95, 0.95);
+        st.dragVelY = (st.dragVelY ?? 0) * 0.93;
+        st.dragVelX = (st.dragVelX ?? 0) * 0.93;
+      }
+
+      const mouseRotY = st.mouseX * 0.28;
+      const mouseRotX = st.mouseY * 0.16;
+      const targetRotY = t * 0.18 + p * Math.PI * 2.8 + mouseRotY + (st.dragRotY ?? 0);
+      const targetRotX = 0.42 + unfold * 0.22 - finalReform * 0.08 + mouseRotX + (st.dragRotX ?? 0);
+
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
-        t * 0.18 + p * Math.PI * 2.8 + mouseRotY,
-        dt * 4
+        targetRotY,
+        dt * (st.isDragging ? 14 : 4.5)
       );
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
-        0.42 + unfold * 0.22 - finalReform * 0.08 + mouseRotX,
-        dt * 4
+        targetRotX,
+        dt * (st.isDragging ? 14 : 4.5)
       );
       groupRef.current.rotation.z = THREE.MathUtils.lerp(
         groupRef.current.rotation.z,
@@ -258,9 +274,9 @@ export function WireCoil({ scrollState }: WireCoilProps) {
   return (
     <group
       ref={groupRef}
-      position={[isMobile || isTablet ? 0 : 1.85, isMobile ? -1.08 : isTablet ? -0.92 : 0, 0]}
+      position={[isMobile || isTablet ? 0 : 1.85, 0, 0]}
       rotation={[0.42, 0.5, -0.18]}
-      scale={isMobile ? 0.36 : isTablet ? 0.56 : 0.68}
+      scale={isMobile ? 0.8 : isTablet ? 0.76 : 0.68}
     >
       {/* Metallic End Flanges */}
       <mesh ref={topFlangeRef} geometry={flangeGeo} material={flangeMat} position={[0, 1.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow />

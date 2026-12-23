@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { COMPANY, PROCESS_STAGES, CLAY_VALUES, APPLICATION_SECTORS } from "../data/devaaData";
 import { SceneManager } from "../three/SceneManager";
 import type { ScrollState } from "../three/WireCoil";
+import { ProcessLine3DSection } from "../process-line/ProcessLine3DSection";
 
 const FINISH_BTNS: { id: ScrollState["overrideFinish"]; label: string }[] = [
   { id: "copper", label: "CCMS Copper" },
@@ -27,7 +28,7 @@ const CATEGORY_CARDS = [
   {
     num: "01",
     title: "Stitching Wire",
-    desc: "Hot Deep Galvanized (HDGI), NTBC Brass Plated, CCMS Copper Cladded, Stainless Steel & Rust-Proof flat wires.",
+    desc: "Hot Dip Galvanized (HDGI), NTBC Brass Plated, CCMS Copper Cladded, Stainless Steel & Rust-Proof flat wires.",
     to: "/products?category=stitching"
   },
   {
@@ -90,7 +91,8 @@ const FEATURED_ITEMS = [
     code: "06",
     label: "BOOK BINDING",
     title: "22, 24 & 26 Gauge Spools",
-    img: "/assets/devaa-hd/hdgi-silver-pair-hd.jpg",
+    img: "/assets/devaa-hd/banner-all-hd.jpg",
+    imgPos: "right center",
     to: "/products?category=book"
   }
 ];
@@ -98,7 +100,7 @@ const FEATURED_ITEMS = [
 const FAQS = [
   {
     q: "What stitching wire finishes does Devaa Industries manufacture?",
-    a: "We manufacture Hot Deep Galvanized (HDGI), NTBC Brass Plated, CCMS Copper Cladded Mild Steel, Stainless Steel, and Rust-Proof flat stitching wires, plus 22, 24 & 26 gauge book stitching wires."
+    a: "We manufacture Hot Dip Galvanized (HDGI), NTBC Brass Plated, CCMS Copper Cladded Mild Steel, Stainless Steel, and Rust-Proof flat stitching wires, plus 22, 24 & 26 gauge book stitching wires."
   },
   {
     q: "How do I request a quotation or bulk purchase order?",
@@ -160,7 +162,7 @@ export function HomePage() {
         <div className="atp-grid-glow" aria-hidden="true" />
         <div className="atp-scan-line" aria-hidden="true" />
 
-        <div className="atp-hero-3d" aria-hidden="true">
+        <div className="atp-hero-3d">
           <SceneManager scrollState={scrollState} />
         </div>
 
@@ -210,6 +212,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* NEW ISOLATED 3D MANUFACTURING PROCESS LINE SECTION (Stages 01–07) */}
+      <ProcessLine3DSection />
 
       {/* 2. PROCESS MARQUEE TICKER */}
       <div className="atp-ticker" aria-hidden="true">
@@ -366,7 +371,12 @@ export function HomePage() {
             {FEATURED_ITEMS.map((item) => (
               <Link key={item.code} to={item.to} className="atp-piece">
                 <div className="atp-piece-media">
-                  <img src={item.img} alt={item.title} loading="lazy" />
+                  <img
+                    src={item.img}
+                    alt={item.title}
+                    loading="lazy"
+                    style={item.imgPos ? { objectPosition: item.imgPos, transform: "scale(1.18)" } : undefined}
+                  />
                   <span className="atp-piece-brackets" aria-hidden="true" />
                 </div>
                 <div className="atp-piece-info">

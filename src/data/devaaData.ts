@@ -462,7 +462,7 @@ export const CLAY_VALUES = [
     num: "05",
     title: "Industrial Reliability",
     description:
-      "Moisture-proof poly bags and poly-coated paper wrapping protect every coil from factory floor to customer stitcher head."
+      "Three generations of manufacturing continuity backed by crane-assisted loading and dependable dispatch across India."
   }
 ];
 

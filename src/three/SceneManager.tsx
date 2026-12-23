@@ -92,9 +92,52 @@ export function SceneManager({ scrollState, darkMode = false }: SceneManagerProp
     );
   }
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    el.setPointerCapture?.(e.pointerId);
+    const st = scrollState.current;
+    st.isDragging = true;
+    st.dragVelX = 0;
+    st.dragVelY = 0;
+    el.dataset.lastX = String(e.clientX);
+    el.dataset.lastY = String(e.clientY);
+    el.style.cursor = "grabbing";
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const st = scrollState.current;
+    if (!st.isDragging) return;
+    const lastX = Number(el.dataset.lastX ?? e.clientX);
+    const lastY = Number(el.dataset.lastY ?? e.clientY);
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    el.dataset.lastX = String(e.clientX);
+    el.dataset.lastY = String(e.clientY);
+    st.dragRotY = (st.dragRotY ?? 0) + dx * 0.012;
+    st.dragRotX = THREE.MathUtils.clamp((st.dragRotX ?? 0) + dy * 0.008, -0.95, 0.95);
+    st.dragVelY = dx * 0.003;
+    st.dragVelX = dy * 0.002;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    el.releasePointerCapture?.(e.pointerId);
+    scrollState.current.isDragging = false;
+    el.style.cursor = "grab";
+  };
+
   return (
     <WebGLErrorBoundary>
-      <div className="persistent-canvas-wrap" aria-hidden="true">
+      <div
+        className="persistent-canvas-wrap"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        style={{ cursor: "grab", touchAction: "pan-y", pointerEvents: "auto" }}
+        aria-label="Interactive 3D wire bundle — drag or touch to rotate"
+      >
         <Canvas
           shadows
           dpr={[1, 1.75]}

@@ -25,6 +25,10 @@ export interface ScrollSceneMeta {
 export const COMPANY = {
   name: "Devaa Industries",
   brand: "M WIRE",
+  tagline: "It Complete The Box",
+  legacyHeadline: "Precision Wire. Built to Bind.",
+  legacySummary:
+    "Trusted by corrugated box makers, printers, and industrial plants across India. We draw, anneal, flatten, and galvanize high-consistency stitching and specialty steel wires under one roof.",
   established: 1989,
   locationShort: "MIDC Area, Ahmednagar, Maharashtra",
   address: "Office W 31. (A), MIDC Area, Ahmednagar, Maharashtra - 414 111, India",
@@ -37,7 +41,7 @@ export const COMPANY = {
   stats: [
     { value: "1989", label: "Established Year", note: "Verified founding year" },
     { value: "3 Gen", label: "Manufacturing Legacy", note: "Family-owned continuity" },
-    { value: "23+", label: "Wire Variants", note: "Across 4 core categories" },
+    { value: "22", label: "Wire Variants", note: "Across 4 core categories" },
     { value: "100 ft", label: "Hot-Dip GI Lines (×2)", note: "Listed plant infrastructure" }
   ]
 };
@@ -359,73 +363,94 @@ export const WIRE_PRODUCTS: WireProduct[] = [
 export const PROCESS_STAGES = [
   {
     num: "01",
-    label: "Raw Material Selection",
-    note: "Conceptual stage",
+    label: "Wire Drawing",
+    note: "6 mm to 1.3 mm · 6 SLM lines",
     description:
-      "Consistent wire rod sourcing establishes the baseline for dimensional uniformity, ductility, and surface cleanliness before drawing begins."
+      "Two breakdown lines draw 6 mm rod to 2.5 mm; four precision lines continue drawing down to 1.3 mm.",
+    input: "6 mm wire rod",
+    operation: "Breakdown drawing, followed by precision drawing through six SLM lines.",
+    output: "Drawn wire from 2.5 mm down to 1.3 mm."
   },
   {
     num: "02",
-    label: "SLM Wire Drawing",
-    note: "Listed facility: 6 lines",
+    label: "Annealing",
+    note: "2 bell-type furnaces · softness",
     description:
-      "Heavy breakdown lines (6 mm to 2.5 mm) and fine drawing lines (2.5 mm to 1.3 mm) reduce rod diameter smoothly across controlled passes."
+      "Controlled batch annealing in two bell-type furnaces brings the wire to the required softness.",
+    input: "Drawn wire",
+    operation: "Bell-type furnace annealing in a controlled batch.",
+    output: "Softened wire, ready for surface preparation."
   },
   {
     num: "03",
-    label: "Bell-Type Annealing",
-    note: "Listed facility: 2 units",
+    label: "Pickling & Washing",
+    note: "Surface preparation",
     description:
-      "Controlled thermal treatment in bell-type furnaces restores workability and balances tensile behavior for reliable stitching clinches."
+      "Pickling and washing prepare the wire surface before it enters the hot-dip galvanizing stage.",
+    input: "Annealed wire",
+    operation: "Pickling and washing for surface preparation.",
+    output: "Washed wire for hot-dip galvanizing."
   },
   {
     num: "04",
     label: "Hot-Dip Galvanizing",
-    note: "Listed facility: 2 × 100 ft",
+    note: "2 × 100 ft GI plants",
     description:
-      "Continuous 100 ft galvanizing lines apply protective zinc coatings designed to resist rust across humid transit and storage."
+      "Twin 100 ft hot-dip galvanizing plants apply a protective zinc coating in a continuous line.",
+    input: "Surface-prepared wire",
+    operation: "Continuous hot-dip coating in two 100 ft GI plants.",
+    output: "Galvanized wire with a protective zinc coating."
   },
   {
     num: "05",
-    label: "Wire Flattening Mills",
-    note: "Listed facility: 4 units",
+    label: "Flattening",
+    note: "4 flattening mills",
     description:
-      "Precision rolling transforms round drawn stock into uniform flat ribbon profiles for high-speed corrugated box stitchers."
+      "Four flattening mills roll galvanized wire into the flat profile used for stitching-wire applications.",
+    input: "Hot-dip galvanized wire",
+    operation: "Rolling through four wire-flattening mills.",
+    output: "Flat wire for stitching applications."
   },
   {
     num: "06",
-    label: "Electronic Re-Coiling",
-    note: "Listed facility: 8 units",
+    label: "Rewinding",
+    note: "8 units · layer-wound 2.5 kg coils",
     description:
-      "Coils undergo electronic weight checking during winding so packaging converters receive accurate, dependable net weights."
+      "Eight re-coiling units synchronise layer-by-layer winding into small 2.5 kg coils, with electronic weight checks.",
+    input: "Flattened stitching wire",
+    operation: "Synchronised, layer-by-layer winding on eight re-coiling units.",
+    output: "Small 2.5 kg coils, electronically weight-checked."
   },
   {
     num: "07",
-    label: "Lab Testing & Sealed Packing",
-    note: "In-house lab & multi-layer wrap",
+    label: "Packing & Dispatch",
+    note: "Lab checks & moisture-proof wrap",
     description:
-      "Equipped testing laboratory checks precede multi-layer poly bag and poly-coated paper wrapping to guard against moisture."
+      "In-house lab checks are followed by inner poly-bag and outer poly-coated-paper wrapping before dispatch.",
+    input: "Finished coils",
+    operation: "In-house checks, then two-layer moisture-protective packaging.",
+    output: "Protected coils ready for dispatch."
   }
 ];
 
 export const CLAY_VALUES = [
   {
     num: "01",
-    title: "Quality Commitment",
+    title: "Electronic Weight Checking",
     description:
-      "Electronic net-weight checks, consistent coil geometry, and in-house lab verification support reliable output on every box stitcher."
+      "Every coil is electronically checked during winding for accurate net wire weight and predictable box-per-coil output."
   },
   {
     num: "02",
-    title: "Honest & Dependable",
+    title: "In-House Testing Lab",
     description:
-      "Built on straightforward business relationships since 1989 — transparent coil weights, dependable supply, and responsive support."
+      "Dedicated inspection checks tensile strength, elongation, galvanizing adhesion, and dimensional tolerances before dispatch."
   },
   {
     num: "03",
-    title: "Experience & Expertise",
+    title: "Moisture-Proof Packaging",
     description:
-      "Three generations focused on industrial wire manufacturing translate into practical knowledge across packaging and steel grades."
+      "Inner poly bags and outer poly-coated paper block moisture and keep every coil bright and corrosion-free in transit."
   },
   {
     num: "04",

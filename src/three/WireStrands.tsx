@@ -16,26 +16,27 @@ export function WireStrands({ scrollState }: WireStrandsProps) {
   const groupRef = useRef<THREE.Group>(null);
   const rollersRef = useRef<THREE.Group>(null);
 
+  // Strands originate directly tangent to the wire coil bundle's outer rim
   const strandGeoA = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-4.5, -0.6, -1.2),
-      new THREE.Vector3(-2.1, -0.15, 0.2),
-      new THREE.Vector3(0.0, 0.4, 1.35),
-      new THREE.Vector3(2.2, 0.05, 0.35),
-      new THREE.Vector3(4.8, 0.75, -0.8)
+      new THREE.Vector3(0.0, 0.28, 1.24),
+      new THREE.Vector3(0.95, 0.22, 1.18),
+      new THREE.Vector3(1.85, 0.45, 0.75),
+      new THREE.Vector3(2.95, 0.12, 0.28),
+      new THREE.Vector3(4.35, 0.58, -0.45)
     ]);
-    return new THREE.TubeGeometry(curve, 96, 0.045, 14, false);
+    return new THREE.TubeGeometry(curve, 96, 0.036, 14, false);
   }, []);
 
   const strandGeoB = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-4.8, 0.45, -0.4),
-      new THREE.Vector3(-2.2, 0.7, 0.8),
-      new THREE.Vector3(0.2, -0.25, 1.15),
-      new THREE.Vector3(2.5, 0.55, -0.2),
-      new THREE.Vector3(5.0, -0.35, -1.1)
+      new THREE.Vector3(-0.08, -0.36, 1.24),
+      new THREE.Vector3(0.88, -0.42, 1.15),
+      new THREE.Vector3(1.8, -0.15, 0.85),
+      new THREE.Vector3(2.85, 0.25, 0.2),
+      new THREE.Vector3(4.25, -0.25, -0.55)
     ]);
-    return new THREE.TubeGeometry(curve, 96, 0.032, 12, false);
+    return new THREE.TubeGeometry(curve, 96, 0.028, 12, false);
   }, []);
 
   const rollerPositions = useMemo(
@@ -58,9 +59,12 @@ export function WireStrands({ scrollState }: WireStrandsProps) {
 
     if (groupRef.current) {
       groupRef.current.visible = strandVis > 0.01;
-      groupRef.current.scale.setScalar(0.82 + strandVis * 0.22);
-      groupRef.current.rotation.y = Math.sin(t * 0.3 + p * 4) * 0.12;
-      groupRef.current.position.y = Math.sin(t * 0.6) * 0.08;
+      const industrialShift = smoothstep(0.5, 0.66, p) * (1 - smoothstep(0.78, 0.9, p));
+      const targetX = -industrialShift * 2.15;
+      groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, targetX, dt * 4.5);
+      groupRef.current.scale.setScalar(0.74 + strandVis * 0.14);
+      groupRef.current.rotation.y = Math.sin(t * 0.28 + p * 3) * 0.06;
+      groupRef.current.position.y = Math.sin(t * 0.6) * 0.05;
     }
 
     if (rollersRef.current) {

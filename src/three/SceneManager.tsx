@@ -1,17 +1,37 @@
 import { Component, type ReactNode, useEffect, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, Lightformer, ContactShadows } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { WireCoil, type ScrollState } from "./WireCoil";
-import { WireStrands } from "./WireStrands";
-import { ClayModels } from "./ClayModels";
 import { ParticleSystem } from "./ParticleSystem";
 
 interface SceneManagerProps {
   scrollState: React.MutableRefObject<ScrollState>;
+  darkMode?: boolean;
 }
 
-function CameraController({ scrollState }: SceneManagerProps) {
+function ProceduralEnvironment() {
+  const { gl, scene } = useThree();
+
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 1.15;
+
+    return () => {
+      scene.environment = null;
+      envRT.dispose();
+      roomEnv.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+
+  return null;
+}
+
+function CameraController({ scrollState }: { scrollState: React.MutableRefObject<ScrollState> }) {
   const targetPos = new THREE.Vector3();
   const targetLook = new THREE.Vector3();
 
@@ -19,16 +39,10 @@ function CameraController({ scrollState }: SceneManagerProps) {
     const p = scrollState.current.progress;
     const dt = Math.min(delta, 0.05);
 
-    // Smooth scroll-linked camera choreography across the 6 scenes
-    const zoomIn = Math.sin(Math.min(1, p * 2.2) * Math.PI) * 1.15;
-    const x =
-      Math.sin(p * Math.PI * 1.6) * 0.9 +
-      scrollState.current.mouseX * 0.35;
-    const y =
-      0.35 +
-      Math.cos(p * Math.PI * 2) * 0.35 -
-      scrollState.current.mouseY * 0.25;
-    const z = 5.95 - zoomIn + (p > 0.8 ? (p - 0.8) * 3.5 : 0);
+    const zoomIn = Math.sin(Math.min(1, p * 2.2) * Math.PI) * 1.05;
+    const x = Math.sin(p * Math.PI * 1.4) * 0.65 + scrollState.current.mouseX * 0.3;
+    const y = 0.35 + Math.cos(p * Math.PI * 2) * 0.28 - scrollState.current.mouseY * 0.2;
+    const z = 5.95 - zoomIn + (p > 0.82 ? (p - 0.82) * 3.0 : 0);
 
     targetPos.set(x, y, z);
     targetLook.set(0, 0, 0);
@@ -49,7 +63,7 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
     if (this.state.hasError) {
       return (
         <div className="webgl-fallback">
-          <img src="/assets/real-wire-coils-hd.jpg" alt="Devaa Industries wire coils" />
+          <img src="/assets/devaa-hd/banner-all-hd.jpg" alt="Devaa Industries wire coils" />
         </div>
       );
     }
@@ -57,7 +71,7 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
   }
 }
 
-export function SceneManager({ scrollState }: SceneManagerProps) {
+export function SceneManager({ scrollState, darkMode = false }: SceneManagerProps) {
   const [webglOk, setWebglOk] = useState(true);
 
   useEffect(() => {
@@ -73,7 +87,7 @@ export function SceneManager({ scrollState }: SceneManagerProps) {
   if (!webglOk) {
     return (
       <div className="webgl-fallback">
-        <img src="/assets/clay-hero-coil.jpg" alt="Devaa Industries wire coils" />
+        <img src="/assets/devaa-hd/banner-all-hd.jpg" alt="Devaa Industries wire coils" />
       </div>
     );
   }
@@ -87,43 +101,28 @@ export function SceneManager({ scrollState }: SceneManagerProps) {
           camera={{ position: [0, 0.35, 5.95], fov: 42, near: 0.1, far: 60 }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         >
-          <fog attach="fog" args={["#e8eef4", 11, 28]} />
+          <fog attach="fog" args={[darkMode ? "#17191c" : "#f5f6f7", 11, 28]} />
 
-          {/* Bright High-Key Industrial Studio Lighting */}
-          <ambientLight intensity={0.92} color="#f5f8fc" />
-          <hemisphereLight args={["#ffffff", "#cbd5e1", 0.9]} />
+          <ambientLight intensity={darkMode ? 0.45 : 0.72} color="#ffffff" />
+          <hemisphereLight
+            args={darkMode ? ["#dbeafe", "#1e293b", 0.55] : ["#ffffff", "#cbd5e1", 0.85]}
+          />
           <spotLight
             position={[6, 8, 7]}
             angle={0.48}
             penumbra={0.85}
-            intensity={2.8}
+            intensity={darkMode ? 3.2 : 2.8}
             color="#ffffff"
             castShadow
             shadow-mapSize={[1024, 1024]}
           />
-          <pointLight position={[-6, 3, 5]} intensity={1.1} color="#1d6fd6" />
-          <pointLight position={[4, -2.5, 4]} intensity={0.9} color="#c99a4a" />
+          <pointLight position={[-6, 3, 5]} intensity={darkMode ? 1.8 : 1.0} color="#008cc2" />
+          <pointLight position={[4, -2.5, 4]} intensity={0.95} color="#c8a84e" />
 
-          <Environment resolution={256} frames={1}>
-            <Lightformer form="rect" intensity={3.2} position={[0, 7, 5]} scale={[14, 6, 1]} color="#ffffff" />
-            <Lightformer form="ring" intensity={2.2} position={[-6, 2, 3]} scale={9} color="#dbeafe" />
-            <Lightformer form="rect" intensity={1.8} position={[6, 0, 3]} scale={[8, 6, 1]} color="#fef3c7" />
-          </Environment>
-
+          <ProceduralEnvironment />
           <CameraController scrollState={scrollState} />
           <ParticleSystem scrollState={scrollState} />
           <WireCoil scrollState={scrollState} />
-          <WireStrands scrollState={scrollState} />
-          <ClayModels scrollState={scrollState} />
-
-          <ContactShadows
-            position={[0, -2.15, 0]}
-            opacity={0.28}
-            scale={11}
-            blur={2.6}
-            far={5}
-            color="#334155"
-          />
         </Canvas>
       </div>
     </WebGLErrorBoundary>

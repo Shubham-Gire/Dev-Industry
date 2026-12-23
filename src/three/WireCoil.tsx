@@ -1,9 +1,9 @@
-import { useRef, useMemo } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useRef, useMemo, useEffect } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 export interface ScrollState {
-  progress: number; // 0..1 continuous across the 6-scene story
+  progress: number; // 0..1 continuous across the scroll story
   mouseX: number;
   mouseY: number;
   overrideFinish: "auto" | "gi" | "brass" | "copper" | "steel";
@@ -13,11 +13,36 @@ interface WireCoilProps {
   scrollState: React.MutableRefObject<ScrollState>;
 }
 
+// Calibrated directly from https://devaaindustriesmwire.com/ hero wire coils
 const FINISH_COLORS = {
-  gi: { color: new THREE.Color("#b8c3ce"), metalness: 0.92, roughness: 0.24 },
-  brass: { color: new THREE.Color("#c99a4a"), metalness: 0.9, roughness: 0.22 },
-  copper: { color: new THREE.Color("#c86d4b"), metalness: 0.9, roughness: 0.24 },
-  steel: { color: new THREE.Color("#dfe5ec"), metalness: 0.96, roughness: 0.14 }
+  copper: {
+    color: new THREE.Color("#B86B43"),
+    emissive: new THREE.Color("#3a1508"),
+    emissiveIntensity: 0.14,
+    metalness: 0.94,
+    roughness: 0.16
+  },
+  brass: {
+    color: new THREE.Color("#C8A84E"),
+    emissive: new THREE.Color("#382806"),
+    emissiveIntensity: 0.14,
+    metalness: 0.94,
+    roughness: 0.16
+  },
+  gi: {
+    color: new THREE.Color("#B8BEC4"),
+    emissive: new THREE.Color("#14191f"),
+    emissiveIntensity: 0.08,
+    metalness: 0.95,
+    roughness: 0.15
+  },
+  steel: {
+    color: new THREE.Color("#DCE3EA"),
+    emissive: new THREE.Color("#161d26"),
+    emissiveIntensity: 0.06,
+    metalness: 0.97,
+    roughness: 0.12
+  }
 };
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -31,9 +56,11 @@ export function WireCoil({ scrollState }: WireCoilProps) {
   const botFlangeRef = useRef<THREE.Mesh>(null);
   const coreRef = useRef<THREE.Mesh>(null);
   const coilsRef = useRef<THREE.Group>(null);
-  const wireMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const { size } = useThree();
+  const isMobile = size.width < 768;
+  const isTablet = size.width >= 768 && size.width < 1024;
 
-  // Build crisp helical stacked wire rings once and reuse shared geometry + material
+  // Build stacked wire windings once and reuse a single shared PBR material across ALL rings
   const wireRings = useMemo(() => {
     const count = 26;
     const rings: { y: number; r: number; scaleY: number; idx: number }[] = [];
@@ -49,7 +76,23 @@ export function WireCoil({ scrollState }: WireCoilProps) {
     return rings;
   }, []);
 
-  const ringGeo = useMemo(() => new THREE.TorusGeometry(1.48, 0.044, 16, 96), []);
+  const ringGeo = useMemo(() => new THREE.TorusGeometry(1.48, 0.046, 18, 96), []);
+
+  const sharedWireMat = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: FINISH_COLORS.copper.color.clone(),
+        emissive: FINISH_COLORS.copper.emissive.clone(),
+        emissiveIntensity: FINISH_COLORS.copper.emissiveIntensity,
+        metalness: FINISH_COLORS.copper.metalness,
+        roughness: FINISH_COLORS.copper.roughness,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.16,
+        envMapIntensity: 1.45
+      }),
+    []
+  );
+
   const flangeGeo = useMemo(() => {
     const shape = new THREE.Shape();
     shape.absarc(0, 0, 1.92, 0, Math.PI * 2, false);
@@ -68,36 +111,62 @@ export function WireCoil({ scrollState }: WireCoilProps) {
     return geo;
   }, []);
 
+  const flangeMat = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#2b3746",
+        metalness: 0.78,
+        roughness: 0.28,
+        clearcoat: 0.35
+      }),
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      ringGeo.dispose();
+      flangeGeo.dispose();
+      sharedWireMat.dispose();
+      flangeMat.dispose();
+    };
+  }, [ringGeo, flangeGeo, sharedWireMat, flangeMat]);
+
   const tempColor = useMemo(() => new THREE.Color(), []);
+  const tempEmissive = useMemo(() => new THREE.Color(), []);
 
   useFrame((state, delta) => {
     const p = scrollState.current.progress;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
+    const w = state.size.width;
+    const mobile = w < 768;
+    const tablet = w >= 768 && w < 1024;
 
-    // Scene 01 (0-0.18): Hero coil prominent
-    // Scene 02 (0.18-0.36): Coil opens slightly & lifts
-    // Scene 03 (0.36-0.54): Material shift showcase
-    // Scene 04 (0.54-0.72): Shifts slightly left as industrial rollers take focus
-    // Scene 05 (0.72-0.86): Recedes softly while clay forms foreground
-    // Scene 06 (0.86-1.0): Reforms into complete finished coil centered!
     const unfold = smoothstep(0.14, 0.32, p) * (1 - smoothstep(0.8, 0.94, p));
     const industrialShift = smoothstep(0.5, 0.66, p) * (1 - smoothstep(0.78, 0.9, p));
     const clayRecede = smoothstep(0.68, 0.78, p) * (1 - smoothstep(0.85, 0.95, p));
     const finalReform = smoothstep(0.84, 0.98, p);
 
     if (groupRef.current) {
-      const targetX =
+      const desktopX =
         -industrialShift * 2.15 +
         clayRecede * 1.45 +
         (p < 0.18 ? 1.85 : 0) * (1 - smoothstep(0.1, 0.24, p));
+      const targetX = mobile ? 0 : tablet ? 0 : desktopX;
+      const baseY = mobile ? -1.08 : tablet ? -0.92 : 0;
       const targetY =
-        Math.sin(t * 0.7) * 0.08 +
-        unfold * 0.15 -
-        industrialShift * 0.25 +
-        finalReform * 0.05;
-      const targetZ = -clayRecede * 1.8 - industrialShift * 0.6;
-      const targetScale = 1.0 - clayRecede * 0.28 + finalReform * 0.06;
+        baseY +
+        Math.sin(t * 0.7) * 0.06 +
+        unfold * 0.1 -
+        industrialShift * 0.18 +
+        finalReform * 0.04;
+      const targetZ = mobile ? -0.25 : tablet ? -0.2 : -clayRecede * 1.8 - industrialShift * 0.6;
+      const heroShrink = 1 - smoothstep(0.05, 0.2, p);
+      const targetScale = mobile
+        ? 0.36
+        : tablet
+          ? 0.56
+          : 0.86 - heroShrink * 0.18 - clayRecede * 0.24 + finalReform * 0.04;
 
       groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, targetX, dt * 4.5);
       groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, targetY, dt * 4.5);
@@ -123,14 +192,12 @@ export function WireCoil({ scrollState }: WireCoilProps) {
       );
     }
 
-    // Separate top & bottom flanges slightly when unfolding
     if (topFlangeRef.current && botFlangeRef.current) {
       const spread = 1.12 + unfold * 0.38;
       topFlangeRef.current.position.y = THREE.MathUtils.lerp(topFlangeRef.current.position.y, spread, dt * 5);
       botFlangeRef.current.position.y = THREE.MathUtils.lerp(botFlangeRef.current.position.y, -spread, dt * 5);
     }
 
-    // Expand outer wire coils radially during unfold
     if (coilsRef.current) {
       coilsRef.current.children.forEach((child, i) => {
         const meta = wireRings[i];
@@ -142,55 +209,62 @@ export function WireCoil({ scrollState }: WireCoilProps) {
       });
     }
 
-    // Smooth PBR material transformation across Scene 03 or user override
-    if (wireMatRef.current) {
-      const ov = scrollState.current.overrideFinish;
-      let target = FINISH_COLORS.gi;
-      if (ov !== "auto") {
-        target = FINISH_COLORS[ov];
+    // Update ALL 26 rings uniformly via the shared material instance
+    const ov = scrollState.current.overrideFinish;
+    if (ov !== "auto") {
+      const target = FINISH_COLORS[ov];
+      sharedWireMat.color.lerp(target.color, dt * 6);
+      sharedWireMat.emissive.lerp(target.emissive, dt * 6);
+      sharedWireMat.emissiveIntensity = THREE.MathUtils.lerp(
+        sharedWireMat.emissiveIntensity,
+        target.emissiveIntensity,
+        dt * 6
+      );
+      sharedWireMat.metalness = THREE.MathUtils.lerp(sharedWireMat.metalness, target.metalness, dt * 6);
+      sharedWireMat.roughness = THREE.MathUtils.lerp(sharedWireMat.roughness, target.roughness, dt * 6);
+    } else {
+      let target = FINISH_COLORS.copper;
+      if (p < 0.28) {
+        target = FINISH_COLORS.copper;
+      } else if (p < 0.44) {
+        const k = smoothstep(0.28, 0.4, p);
+        tempColor.copy(FINISH_COLORS.copper.color).lerp(FINISH_COLORS.brass.color, k);
+        tempEmissive.copy(FINISH_COLORS.copper.emissive).lerp(FINISH_COLORS.brass.emissive, k);
+        sharedWireMat.color.lerp(tempColor, dt * 5);
+        sharedWireMat.emissive.lerp(tempEmissive, dt * 5);
+        return;
+      } else if (p < 0.62) {
+        const k = smoothstep(0.44, 0.56, p);
+        tempColor.copy(FINISH_COLORS.brass.color).lerp(FINISH_COLORS.gi.color, k);
+        tempEmissive.copy(FINISH_COLORS.brass.emissive).lerp(FINISH_COLORS.gi.emissive, k);
+        sharedWireMat.color.lerp(tempColor, dt * 5);
+        sharedWireMat.emissive.lerp(tempEmissive, dt * 5);
+        return;
       } else {
-        if (p < 0.34) {
-          target = FINISH_COLORS.gi;
-        } else if (p < 0.44) {
-          const k = smoothstep(0.34, 0.42, p);
-          tempColor.copy(FINISH_COLORS.gi.color).lerp(FINISH_COLORS.brass.color, k);
-          wireMatRef.current.color.lerp(tempColor, dt * 5);
-          wireMatRef.current.metalness = THREE.MathUtils.lerp(wireMatRef.current.metalness, 0.9, dt * 5);
-          wireMatRef.current.roughness = THREE.MathUtils.lerp(wireMatRef.current.roughness, 0.22, dt * 5);
-          return;
-        } else if (p < 0.54) {
-          const k = smoothstep(0.44, 0.52, p);
-          tempColor.copy(FINISH_COLORS.brass.color).lerp(FINISH_COLORS.copper.color, k);
-          wireMatRef.current.color.lerp(tempColor, dt * 5);
-          wireMatRef.current.metalness = THREE.MathUtils.lerp(wireMatRef.current.metalness, 0.9, dt * 5);
-          wireMatRef.current.roughness = THREE.MathUtils.lerp(wireMatRef.current.roughness, 0.24, dt * 5);
-          return;
-        } else if (p < 0.66) {
-          const k = smoothstep(0.54, 0.62, p);
-          tempColor.copy(FINISH_COLORS.copper.color).lerp(FINISH_COLORS.steel.color, k);
-          wireMatRef.current.color.lerp(tempColor, dt * 5);
-          wireMatRef.current.metalness = THREE.MathUtils.lerp(wireMatRef.current.metalness, 0.95, dt * 5);
-          wireMatRef.current.roughness = THREE.MathUtils.lerp(wireMatRef.current.roughness, 0.16, dt * 5);
-          return;
-        } else {
-          target = FINISH_COLORS.gi;
-        }
+        target = FINISH_COLORS.copper;
       }
-      wireMatRef.current.color.lerp(target.color, dt * 5);
-      wireMatRef.current.metalness = THREE.MathUtils.lerp(wireMatRef.current.metalness, target.metalness, dt * 5);
-      wireMatRef.current.roughness = THREE.MathUtils.lerp(wireMatRef.current.roughness, target.roughness, dt * 5);
+      sharedWireMat.color.lerp(target.color, dt * 5);
+      sharedWireMat.emissive.lerp(target.emissive, dt * 5);
+      sharedWireMat.emissiveIntensity = THREE.MathUtils.lerp(
+        sharedWireMat.emissiveIntensity,
+        target.emissiveIntensity,
+        dt * 5
+      );
+      sharedWireMat.metalness = THREE.MathUtils.lerp(sharedWireMat.metalness, target.metalness, dt * 5);
+      sharedWireMat.roughness = THREE.MathUtils.lerp(sharedWireMat.roughness, target.roughness, dt * 5);
     }
   });
 
   return (
-    <group ref={groupRef} position={[1.85, 0, 0]} rotation={[0.42, 0.5, -0.18]}>
+    <group
+      ref={groupRef}
+      position={[isMobile || isTablet ? 0 : 1.85, isMobile ? -1.08 : isTablet ? -0.92 : 0, 0]}
+      rotation={[0.42, 0.5, -0.18]}
+      scale={isMobile ? 0.36 : isTablet ? 0.56 : 0.68}
+    >
       {/* Metallic End Flanges */}
-      <mesh ref={topFlangeRef} geometry={flangeGeo} position={[0, 1.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <meshPhysicalMaterial color="#3b4c60" metalness={0.78} roughness={0.28} clearcoat={0.35} />
-      </mesh>
-      <mesh ref={botFlangeRef} geometry={flangeGeo} position={[0, -1.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <meshPhysicalMaterial color="#3b4c60" metalness={0.78} roughness={0.28} clearcoat={0.35} />
-      </mesh>
+      <mesh ref={topFlangeRef} geometry={flangeGeo} material={flangeMat} position={[0, 1.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow />
+      <mesh ref={botFlangeRef} geometry={flangeGeo} material={flangeMat} position={[0, -1.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow />
 
       {/* Inner Steel Barrel Core */}
       <mesh ref={coreRef} castShadow receiveShadow>
@@ -204,19 +278,18 @@ export function WireCoil({ scrollState }: WireCoilProps) {
         <meshStandardMaterial color="#248BFF" emissive="#248BFF" emissiveIntensity={1.15} metalness={0.2} roughness={0.2} />
       </mesh>
 
-      {/* Layered Metallic Wire Windings */}
+      {/* ALL 26 Wire Windings sharing the exact Devaa hero metallic PBR material */}
       <group ref={coilsRef}>
         {wireRings.map((ring) => (
-          <mesh key={ring.idx} geometry={ringGeo} position={[0, ring.y, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-            <meshPhysicalMaterial
-              ref={ring.idx === 0 ? wireMatRef : undefined}
-              color="#b8c3ce"
-              metalness={0.92}
-              roughness={0.24}
-              clearcoat={0.32}
-              clearcoatRoughness={0.2}
-            />
-          </mesh>
+          <mesh
+            key={ring.idx}
+            geometry={ringGeo}
+            material={sharedWireMat}
+            position={[0, ring.y, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            castShadow
+            receiveShadow
+          />
         ))}
       </group>
     </group>

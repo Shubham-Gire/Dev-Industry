@@ -1,0 +1,363 @@
+/* ==========================================================================
+   DEVAA INDUSTRIES — 7-STAGE THREE.JS PARTICLE & MORPHING WIRE FILM
+   Architecture modeled on reference #step-01..07 pinned horizontal showcase
+   ========================================================================== */
+.wpf-section {
+  position: relative;
+  background: #17191c;
+  color: #ffffff;
+  overflow-x: clip;
+}
+
+/* Top Intro + Clickable 01–07 Stage Index */
+.wpf-intro {
+  padding: 132px 0 88px;
+  background: #17191c;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wpf-intro-grid {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  gap: 48px;
+  align-items: start;
+}
+
+.wpf-eyebrow {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #d42427;
+  margin-bottom: 18px;
+}
+
+.wpf-intro-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.6vw, 72px);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  color: #ffffff;
+}
+
+.wpf-intro-title span {
+  color: #d42427;
+}
+
+.wpf-intro-tech {
+  margin: 22px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d8690;
+  font-family: var(--font-display);
+}
+
+.wpf-route {
+  max-width: 540px;
+  justify-self: end;
+  width: 100%;
+}
+
+.wpf-route-lead {
+  margin: 0 0 28px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #b4bcc4;
+}
+
+.wpf-route-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.wpf-route-list li {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.wpf-route-btn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 4px;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: padding-left 0.25s ease, color 0.2s ease;
+}
+
+.wpf-route-btn:hover {
+  padding-left: 10px;
+  color: #008cc2;
+}
+
+.wpf-route-num {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: #d42427;
+  letter-spacing: 0.08em;
+}
+
+.wpf-route-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.wpf-route-tag {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #848d97;
+}
+
+/* Desktop Pinned Horizontal Stage Viewport */
+.wpf-pin-wrap {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #17191c;
+}
+
+.wpf-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wpf-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Legibility gradient melting canvas smoothly into dark text column */
+.wpf-canvas-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #17191c 0%, rgba(23, 25, 28, 0.78) 32%, rgba(23, 25, 28, 0.18) 54%, transparent 68%),
+    linear-gradient(180deg, rgba(23, 25, 28, 0.72) 0%, transparent 18%, transparent 82%, #17191c 100%);
+  pointer-events: none;
+}
+
+/* 3D-Projected SVG Callout Layer (Stage 06 & 07) */
+.wpf-dims-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.wpf-dim-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.wpf-dim-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #008cc2;
+  box-shadow: 0 0 10px rgba(0, 140, 194, 0.95);
+  flex-shrink: 0;
+}
+
+.wpf-dim-line {
+  width: 24px;
+  height: 1px;
+  background: rgba(0, 140, 194, 0.85);
+}
+
+/* Horizontal Flex Track (700vw on Desktop) */
+.wpf-track {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  width: 700vw;
+  height: 100vh;
+  will-change: transform;
+}
+
+.wpf-panel {
+  flex: 0 0 100vw;
+  width: 100vw;
+  height: 100vh;
+  padding: 90px 8vw 40px;
+  display: grid;
+  grid-template-columns: 45% 55%;
+  align-items: center;
+}
+
+.wpf-panel-copy {
+  max-width: 470px;
+}
+
+.wpf-stage-idx {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #d42427;
+  margin-bottom: 18px;
+}
+
+.wpf-stage-idx i {
+  width: 28px;
+  height: 1px;
+  background: #d42427;
+  display: inline-block;
+}
+
+.wpf-panel-copy h3 {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.4vw, 72px);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+
+.wpf-panel-copy p {
+  margin: 0 0 22px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #c2cad2;
+}
+
+.wpf-panel-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4dbbe6;
+}
+
+/* Bottom Progress Rail inside Pinned Viewport */
+.wpf-hud-bar {
+  position: absolute;
+  left: 8vw;
+  right: 8vw;
+  bottom: 34px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.wpf-hud-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.wpf-hud-pip {
+  width: 26px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.22);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.25s ease, width 0.25s ease;
+}
+
+.wpf-hud-pip.is-active {
+  width: 44px;
+  background: #d42427;
+}
+
+.wpf-hud-status {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9ba5b0;
+}
+
+.wpf-hud-status strong {
+  color: #ffffff;
+}
+
+/* Mobile / Tablet Vertical Stack Fallback (No Trapped Pin) */
+@media (max-width: 900px) {
+  .wpf-intro {
+    padding: 84px 0 48px;
+  }
+  .wpf-intro-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .wpf-route {
+    max-width: 100%;
+    justify-self: stretch;
+  }
+  .wpf-pin-wrap {
+    height: auto;
+    overflow: visible;
+  }
+  .wpf-canvas-wrap,
+  .wpf-dims-overlay,
+  .wpf-hud-bar {
+    display: none;
+  }
+  .wpf-track {
+    width: 100%;
+    height: auto;
+    flex-direction: column;
+    transform: none !important;
+  }
+  .wpf-panel {
+    width: 100%;
+    height: auto;
+    padding: 36px 20px;
+    grid-template-columns: 1fr;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .wpf-panel-copy h3 {
+    font-size: clamp(28px, 7.5vw, 40px);
+  }
+  .wpf-route-tag {
+    display: none;
+  }
+}

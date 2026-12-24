@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { COMPANY, PROCESS_STAGES, CLAY_VALUES, APPLICATION_SECTORS } from "../data/devaaData";
+import { COMPANY, CLAY_VALUES, APPLICATION_SECTORS } from "../data/devaaData";
 import { SceneManager } from "../three/SceneManager";
 import type { ScrollState } from "../three/WireCoil";
 import { ProcessLine3DSection } from "../process-line/ProcessLine3DSection";
+import { WireProcessFilm } from "../components/WireProcessFilm";
 
 const FINISH_BTNS: { id: ScrollState["overrideFinish"]; label: string }[] = [
+  { id: "auto", label: "All 4 Wires" },
   { id: "copper", label: "CCMS Copper" },
   { id: "brass", label: "NTBC Brass" },
   { id: "gi", label: "HDGI Zinc" },
@@ -125,11 +127,10 @@ export function HomePage() {
     progress: 0,
     mouseX: 0,
     mouseY: 0,
-    overrideFinish: "copper"
+    overrideFinish: "auto"
   });
   const heroRef = useRef<HTMLElement>(null);
-  const [overrideFinish, setOverrideFinish] = useState<ScrollState["overrideFinish"]>("copper");
-  const [activeStage, setActiveStage] = useState(0);
+  const [overrideFinish, setOverrideFinish] = useState<ScrollState["overrideFinish"]>("auto");
 
   const handleFinishChange = (f: ScrollState["overrideFinish"]) => {
     setOverrideFinish(f);
@@ -152,18 +153,21 @@ export function HomePage() {
     return () => window.removeEventListener("pointermove", onPointerMove);
   }, []);
 
-  const stage = PROCESS_STAGES[activeStage];
-
   return (
     <div className="atp-home">
-      {/* 1. ARCHITECTURAL ENGINEERING HERO + 3D CCMS COPPER WIRE BUNDLE */}
+      {/* 1. ARCHITECTURAL ENGINEERING HERO + 4-BUNDLE 3D WIRE SHOWCASE */}
       <section className="atp-hero" ref={heroRef}>
         <div className="atp-grid-bg" aria-hidden="true" />
         <div className="atp-grid-glow" aria-hidden="true" />
         <div className="atp-scan-line" aria-hidden="true" />
 
+        <div className="atp-hero-corner-tag">
+          <span className="atp-corner-dot" aria-hidden="true" />
+          <span>ADVANCED CORROSION PROTECTION TECHNOLOGY</span>
+        </div>
+
         <div className="atp-hero-3d">
-          <SceneManager scrollState={scrollState} />
+          <SceneManager scrollState={scrollState} onSelectFinish={handleFinishChange} />
         </div>
 
         <div className="container atp-hero-inner">
@@ -239,7 +243,8 @@ export function HomePage() {
             <p className="atp-body">
               Founded in 1989 in Ahmednagar’s MIDC industrial belt, Devaa Industries (M Wire) has
               built lasting partnerships with corrugated box makers, printers, and industrial wire
-              buyers across India through honest weights and consistent coil quality.
+              buyers across India as well as international clients through honest weights and
+              consistent coil quality.
             </p>
             <Link to="/company" className="atp-btn atp-btn-outline">
               READ COMPANY STORY
@@ -275,53 +280,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. DARK #17191C 7-STAGE PROCESS TIMELINE */}
-      <section className="atp-capabilities" id="process">
-        <div className="container">
-          <div className="atp-cap-intro">
-            <div className="atp-cap-left">
-              <span className="atp-label">MANUFACTURING PROCESS</span>
-              <h2 className="atp-h2 is-light">
-                HOW WE CREATE <span className="is-red">CONSISTENCY.</span>
-              </h2>
-              <p className="atp-body is-light-muted">
-                Select any stage to inspect our documented 7-step wire production flow inside
-                Devaa Industries’ MIDC Ahmednagar plant.
-              </p>
-
-              <div className="atp-stage-preview">
-                <img
-                  src={activeStage < 4 ? "/assets/devaa-hd/factory-hall-hd.jpg" : "/assets/devaa-hd/all-three-macro-hd.jpg"}
-                  alt={stage.label}
-                  loading="lazy"
-                />
-                <div className="atp-stage-meta">
-                  <span className="atp-stage-code">STAGE {stage.num} / 07 · {stage.note}</span>
-                  <h3>{stage.label}</h3>
-                  <p>{stage.description}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="atp-cap-route" role="tablist" aria-label="Manufacturing stages">
-              {PROCESS_STAGES.map((st, idx) => (
-                <button
-                  key={st.num}
-                  type="button"
-                  role="tab"
-                  aria-selected={idx === activeStage}
-                  className={`atp-route-item ${idx === activeStage ? "is-active" : ""}`}
-                  onClick={() => setActiveStage(idx)}
-                >
-                  <span className="atp-route-num">{st.num}</span>
-                  <span className="atp-route-title">{st.label}</span>
-                  <span className="atp-route-note">{st.note}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 5. DARK #17191C 7-STAGE THREE.JS PARTICLE & MORPHING WIRE FILM */}
+      <WireProcessFilm />
 
       {/* 6. FOUR CORE WIRE CATEGORIES (NUMBERED ARCHITECTURAL CARDS) */}
       <section className="atp-section atp-section-alt">

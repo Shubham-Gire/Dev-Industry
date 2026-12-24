@@ -32,6 +32,7 @@ export function Footer() {
             <Link to="/company">About &amp; Heritage</Link>
             <Link to="/infrastructure">Infrastructure</Link>
             <Link to="/clients">Sectors Served</Link>
+            <Link to="/blog">Blog &amp; Guides</Link>
             <Link to="/privacy">Privacy Policy</Link>
           </div>
 
@@ -76,6 +77,11 @@ export function Footer() {
             <span>© 2026 {COMPANY.name} ({COMPANY.brand}). All rights reserved.</span>
             <span className="atp-copy-sep">|</span>
             <span>Established 1989 · Ahmednagar, Maharashtra</span>
+            <span className="atp-copy-sep">|</span>
+            <span className="atp-dev-credit">
+              Developed by <strong>Shubham Rameshwar Gire</strong>{" "}
+              <a href="mailto:shubhamgire96k@gmail.com">shubhamgire96k@gmail.com</a>
+            </span>
           </div>
           <button type="button" className="atp-back-top" onClick={scrollToTop}>
             <span>BACK TO TOP</span>

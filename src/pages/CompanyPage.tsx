@@ -1,46 +1,95 @@
 import { Link } from "react-router-dom";
-import { ShieldCheck, Award, Compass, Layers, Gauge, ArrowUpRight, Target, Eye, HeartHandshake } from "lucide-react";
-import { COMPANY, CLAY_VALUES } from "../data/devaaData";
+import {
+  ShieldCheck,
+  HeartHandshake,
+  Lightbulb,
+  Users,
+  Leaf,
+  ArrowUpRight,
+  Target,
+  Eye,
+  Package,
+  Layers,
+  Building2
+} from "lucide-react";
+import { COMPANY } from "../data/devaaData";
 import { PageHeader } from "../components/PageHeader";
 
-const VALUE_ICONS = [ShieldCheck, Award, Compass, Layers, Gauge];
+const CORE_VALUES = [
+  {
+    num: "01",
+    title: "Quality First",
+    description: "We never compromise on the quality of our products.",
+    icon: ShieldCheck
+  },
+  {
+    num: "02",
+    title: "Integrity",
+    description: "We conduct business with honesty, transparency, and respect.",
+    icon: HeartHandshake
+  },
+  {
+    num: "03",
+    title: "Innovation",
+    description: "We continuously evolve with new ideas, processes, and technologies.",
+    icon: Lightbulb
+  },
+  {
+    num: "04",
+    title: "Customer Commitment",
+    description: "We strive to deliver beyond expectations in every interaction.",
+    icon: Users
+  },
+  {
+    num: "05",
+    title: "Sustainability",
+    description: "We believe in eco-friendly practices and responsible manufacturing.",
+    icon: Leaf
+  }
+];
+
+const MISSION_POINTS = [
+  "To manufacture high-quality stitching wires that consistently meet and exceed customer expectations.",
+  "To build lasting relationships with our clients based on trust, service, and integrity.",
+  "To nurture a multi-generational legacy by empowering our people and investing in their growth."
+];
 
 export function CompanyPage() {
   return (
     <div className="subpage">
       <PageHeader
-        eyebrow="COMPANY / ESTABLISHED 1989"
-        title="Precision wire. Built to bind."
-        subtitle="Trusted by corrugated box makers, printers, and industrial plants across India. We draw, anneal, flatten, and galvanize high-consistency wires under one roof."
+        eyebrow="ABOUT US / ESTABLISHED 1989"
+        title="M Wire – Devaa Industries."
+        subtitle="A quality stitching wire manufacturing company proudly serving the nation’s industrial packaging needs across three generations since 1989."
         currentPage="Company"
       />
 
-      {/* Story + HD Photo */}
+      {/* About Us + HD Photo */}
       <section className="section section-pearl">
         <div className="container">
           <div className="split-story">
             <div>
-              <span className="eyebrow-mono">OUR HERITAGE</span>
+              <span className="eyebrow-mono">ABOUT US</span>
               <h2 className="display-h2 dark" style={{ marginBottom: 18 }}>
-                Focused on precision wire since 1989.
+                Three generations of precision wire manufacturing.
               </h2>
               <p className="lead-text dark-muted" style={{ marginBottom: 16 }}>
-                <strong>Devaa Industries (M Wire)</strong> started in 1989 as a family-led wire
-                manufacturing enterprise with one clear focus: honest weights and consistent
-                stitching wire.
+                <strong>M Wire – Devaa Industries</strong> is a quality stitching wire manufacturing
+                company, proudly serving the nation’s industrial packaging needs. Established in{" "}
+                <strong>1989</strong>, the company has evolved over three generations into a robust
+                manufacturing powerhouse.
+              </p>
+              <p className="body-muted" style={{ marginBottom: 14 }}>
+                With over three decades of expertise, M Wire has become synonymous with precision,
+                durability, and innovation in the stitching wire industry. Our wires are trusted
+                across the corrugated box industry.
               </p>
               <p className="body-muted">
-                Over three generations, the plant expanded into multi-line SLM wire drawing,
-                bell-type annealing furnaces, continuous 100 ft hot-dip galvanizing, flattening
-                mills, electronic weight-checked recoiling, and an in-house testing laboratory.
+                We stand out not only for our unmatched product quality but also for our legacy of
+                continuous improvement, ethical practices, and customer-first approach.
               </p>
-              <p className="body-muted" style={{ marginTop: 14, color: "var(--blue)", fontWeight: 700 }}>
+              <p className="body-muted" style={{ marginTop: 16, color: "var(--blue)", fontWeight: 700 }}>
                 M Wire — It Complete The Box
-              </p>
-              <p className="body-muted" style={{ fontSize: "0.82rem", marginTop: 18 }}>
-                <em>Note on published figures:</em> We display the verified founding year (1989)
-                as our primary milestone. Historical counter figures listed on the legacy website
-                are pending company audit confirmation.
               </p>
             </div>
 
@@ -56,8 +105,52 @@ export function CompanyPage() {
             </figure>
           </div>
 
+          {/* Packing, Raw Materials & Facility Capacity */}
+          <div className="company-ops-grid" style={{ marginTop: 52 }}>
+            <article className="company-ops-card">
+              <div className="company-ops-head">
+                <Package size={20} strokeWidth={1.9} aria-hidden="true" />
+                <span className="mono-xs dark-subtle">01 / PACKING</span>
+              </div>
+              <h3>Moisture-Proof Packing &amp; Electronic Weight</h3>
+              <p>
+                Coils are packed with a <strong>100 gsm poly bag</strong>, covered with poly coated
+                paper to prevent moisture, and finished in a{" "}
+                <strong>three-layer poly bag OR corrugated carton box</strong> as per customer need.
+                Each coil weight is maintained electronically while winding to ensure accurate{" "}
+                <strong>NET WEIGHT</strong>.
+              </p>
+            </article>
+
+            <article className="company-ops-card">
+              <div className="company-ops-head">
+                <Layers size={20} strokeWidth={1.9} aria-hidden="true" />
+                <span className="mono-xs dark-subtle">02 / RAW MATERIALS</span>
+              </div>
+              <h3>Our Raw Materials</h3>
+              <p>
+                We procure <strong>Low Carbon Wire Rod 5.5 mm</strong> from reputed steel mills,
+                along with <strong>Zinc Metal</strong>, plating chemicals, and other ancillary
+                materials from trusted suppliers.
+              </p>
+            </article>
+
+            <article className="company-ops-card">
+              <div className="company-ops-head">
+                <Building2 size={20} strokeWidth={1.9} aria-hidden="true" />
+                <span className="mono-xs dark-subtle">03 / FACILITY &amp; POWER</span>
+              </div>
+              <h3>8,000 Sq. Mtr. Industrial Plot</h3>
+              <p>
+                Backed by sufficient electricity supply on an{" "}
+                <strong>8,000 Sq. Mtr. industrial plot area</strong> with{" "}
+                <strong>40 + 20 = 6,000 Sq. Mtr.</strong> built-up factory shed and office area.
+              </p>
+            </article>
+          </div>
+
           {/* Stats */}
-          <div className="stats-grid" style={{ marginTop: 52 }}>
+          <div className="stats-grid" style={{ marginTop: 40 }}>
             {COMPANY.stats.map((st) => (
               <div key={st.label} className="clay-stat-card">
                 <span className="stat-big">{st.value}</span>
@@ -76,63 +169,63 @@ export function CompanyPage() {
             <article className="company-timeline-card">
               <span className="company-timeline-year">2000s</span>
               <h3>MIDC Expansion</h3>
-              <p>Added continuous hot-dip galvanizing, bell furnaces, and high-speed flattening mills.</p>
+              <p>Expanded into an 8,000 sq. mtr. plot with hot-dip galvanizing, bell furnaces, and flattening mills.</p>
             </article>
             <article className="company-timeline-card">
               <span className="company-timeline-year">Today</span>
               <h3>M Wire Standard</h3>
-              <p>Serving corrugated box, printing, agriculture, and industrial buyers with a growing wire range.</p>
+              <p>Serving corrugated box, printing, packaging, and international buyers with precision wire.</p>
             </article>
           </div>
         </div>
       </section>
 
-      {/* Vision / Mission / Core Values */}
+      {/* Vision & Mission */}
       <section className="section section-dark">
         <div className="container">
           <div className="section-header">
             <div>
-              <span className="eyebrow-mono">PURPOSE &amp; DIRECTION</span>
-              <h2 className="display-h2 light">Vision, mission &amp; core promise.</h2>
+              <span className="eyebrow-mono">OUR MISSION &amp; VISION</span>
+              <h2 className="display-h2 light">Guided by quality and multi-generational trust.</h2>
             </div>
           </div>
 
-          <div className="vmv-grid">
+          <div className="company-vm-grid">
             <article className="vmv-card">
               <div className="vmv-icon"><Eye size={22} /></div>
-              <h3>Vision</h3>
+              <span className="mono-xs" style={{ color: "#4dbbe6", display: "block", marginBottom: 6 }}>
+                VISION STATEMENT
+              </span>
+              <h3>Vision Statement</h3>
               <p>
-                To remain a trusted benchmark in industrial stitching and specialty steel wires,
-                delivering consistent quality that keeps packaging lines running smoothly.
+                To be India’s most respected and innovative manufacturer of stitching wires,
+                delivering world-class quality.
               </p>
             </article>
+
             <article className="vmv-card">
               <div className="vmv-icon"><Target size={22} /></div>
-              <h3>Mission</h3>
-              <p>
-                Combine disciplined wire drawing, coating control, electronic weight verification,
-                and moisture-proof packaging with straightforward, dependable service.
-              </p>
-            </article>
-            <article className="vmv-card">
-              <div className="vmv-icon"><HeartHandshake size={22} /></div>
-              <h3>Core Values</h3>
-              <p>
-                Honesty in coil weight, practical technical support, continuous plant improvement,
-                and enduring relationships across packaging and industrial buyers.
-              </p>
+              <span className="mono-xs" style={{ color: "#4dbbe6", display: "block", marginBottom: 6 }}>
+                MISSION STATEMENT
+              </span>
+              <h3>Mission Statement</h3>
+              <ul className="vmv-list">
+                {MISSION_POINTS.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </article>
           </div>
         </div>
       </section>
 
-      {/* Five Quality Pillars */}
+      {/* Core Values */}
       <section className="section section-pearl">
         <div className="container">
           <div className="section-header">
             <div>
-              <span className="eyebrow-mono">QUALITY PILLARS</span>
-              <h2 className="display-h2 dark">How we maintain consistency.</h2>
+              <span className="eyebrow-mono">CORE VALUES</span>
+              <h2 className="display-h2 dark">Principles behind every coil.</h2>
             </div>
             <Link to="/infrastructure" className="btn-primary btn-sm">
               Explore Plant Infrastructure <ArrowUpRight size={14} />
@@ -140,14 +233,14 @@ export function CompanyPage() {
           </div>
 
           <div className="clay-values-grid">
-            {CLAY_VALUES.map((val, i) => {
-              const Icon = VALUE_ICONS[i % VALUE_ICONS.length];
+            {CORE_VALUES.map((val) => {
+              const Icon = val.icon;
               return (
                 <article key={val.num} className="clay-value-card">
                   <div className="clay-icon-orb" aria-hidden="true">
                     <Icon size={24} strokeWidth={1.9} />
                   </div>
-                  <span className="mono-xs dark-subtle">PILLAR {val.num}</span>
+                  <span className="mono-xs dark-subtle">VALUE {val.num}</span>
                   <h3>{val.title}</h3>
                   <p>{val.description}</p>
                 </article>

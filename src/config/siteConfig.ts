@@ -14,9 +14,9 @@ export const SITE_CONFIG = {
   email: "devaaind1970@gmail.com",
   businessHours: "Mon – Sat: 9:00 AM – 6:00 PM",
   mapsEmbedUrl:
-    "https://maps.google.com/maps?q=W%2031%20A%20MIDC%20Area%20Ahmednagar%20Maharashtra%20414111&t=&z=15&ie=UTF8&iwloc=&output=embed",
+    "https://maps.google.com/maps?q=Devaa%20Industries%20W%2031%20A%20MIDC%20Area%20Ahmednagar%20Maharashtra%20414111&t=&z=15&ie=UTF8&iwloc=&output=embed",
   mapsDirectionsUrl:
-    "https://www.google.com/maps/search/?api=1&query=W%2031%20A%20MIDC%20Area%20Ahmednagar%20Maharashtra%20414111",
+    "https://www.google.com/maps?cid=6455491460677763859&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF",
   buildWhatsAppUrl(message: string) {
     return `https://wa.me/${this.whatsappDigits}?text=${encodeURIComponent(message)}`;
   }

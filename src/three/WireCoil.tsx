@@ -2,8 +2,10 @@ import { useRef, useMemo, useEffect } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
+export type FinishId = "auto" | "gi" | "brass" | "copper" | "steel";
+
 export interface ScrollState {
-  progress: number; // 0..1 continuous across the scroll story
+  progress: number;
   mouseX: number;
   mouseY: number;
   dragRotY?: number;
@@ -11,303 +13,347 @@ export interface ScrollState {
   dragVelY?: number;
   dragVelX?: number;
   isDragging?: boolean;
-  overrideFinish: "auto" | "gi" | "brass" | "copper" | "steel";
+  overrideFinish: FinishId;
 }
 
 interface WireCoilProps {
   scrollState: React.MutableRefObject<ScrollState>;
+  labelRefs?: React.MutableRefObject<Array<HTMLElement | null>>;
 }
+
+export interface BundleLabelMeta {
+  id: Exclude<FinishId, "auto">;
+  name: string;
+  sub: string;
+  swatch: string;
+  placement: "top" | "bottom";
+}
+
+export const HERO_BUNDLE_LABELS: BundleLabelMeta[] = [
+  { id: "copper", name: "CCMS Copper", sub: "Flat Stitching Wire", swatch: "#B86B43", placement: "top" },
+  { id: "brass", name: "NTBC Brass", sub: "Brass Plated Flat Wire", swatch: "#C8A84E", placement: "top" },
+  { id: "gi", name: "HDGI Zinc", sub: "Hot Dip Galvanized", swatch: "#8E99A4", placement: "bottom" },
+  { id: "steel", name: "Stainless Steel", sub: "Spool / Book Stitching", swatch: "#008CC2", placement: "bottom" }
+];
+
+interface BundleConfig {
+  id: Exclude<FinishId, "auto">;
+  pos: [number, number, number];
+  baseRot: [number, number, number];
+  isSpool: boolean;
+  spinSpeed: number;
+}
+
+// 4 real Devaa Industries (M Wire) wire types arranged in a 2×2 3D showcase cluster
+const BUNDLES: BundleConfig[] = [
+  { id: "copper", pos: [-1.06, 0.84, 0.28], baseRot: [0.22, 0.42, -0.14], isSpool: false, spinSpeed: 0.28 },
+  { id: "brass", pos: [1.06, 0.84, -0.22], baseRot: [0.28, -0.35, 0.1], isSpool: false, spinSpeed: -0.24 },
+  { id: "gi", pos: [-1.06, -0.86, -0.2], baseRot: [0.18, 0.25, 0.08], isSpool: false, spinSpeed: -0.22 },
+  { id: "steel", pos: [1.06, -0.86, 0.28], baseRot: [0.32, -0.38, -0.1], isSpool: true, spinSpeed: 0.3 }
+];
 
 // Calibrated directly from https://devaaindustriesmwire.com/ hero wire coils
-const FINISH_COLORS = {
+const FINISH_SPEC = {
   copper: {
-    color: new THREE.Color("#B86B43"),
-    emissive: new THREE.Color("#3a1508"),
+    color: "#B86B43",
+    emissive: "#3a1508",
     emissiveIntensity: 0.14,
     metalness: 0.94,
-    roughness: 0.16
+    roughness: 0.16,
+    strap: "#d68d66"
   },
   brass: {
-    color: new THREE.Color("#C8A84E"),
-    emissive: new THREE.Color("#382806"),
+    color: "#C8A84E",
+    emissive: "#382806",
     emissiveIntensity: 0.14,
     metalness: 0.94,
-    roughness: 0.16
+    roughness: 0.16,
+    strap: "#e3c572"
   },
   gi: {
-    color: new THREE.Color("#B8BEC4"),
-    emissive: new THREE.Color("#14191f"),
+    color: "#B8BEC4",
+    emissive: "#14191f",
     emissiveIntensity: 0.08,
     metalness: 0.95,
-    roughness: 0.15
+    roughness: 0.15,
+    strap: "#dbe2ea"
   },
   steel: {
-    color: new THREE.Color("#DCE3EA"),
-    emissive: new THREE.Color("#161d26"),
-    emissiveIntensity: 0.06,
+    color: "#DCE3EA",
+    emissive: "#161d26",
+    emissiveIntensity: 0.08,
     metalness: 0.97,
-    roughness: 0.12
+    roughness: 0.12,
+    strap: "#f1f5f9"
   }
-};
+} as const;
 
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
+const RING_COUNT = 16;
+const RING_OFFSETS = Array.from({ length: RING_COUNT }, (_, i) => (i / (RING_COUNT - 1) - 0.5) * 0.62);
+const STRAP_ANGLES = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
 
-export function WireCoil({ scrollState }: WireCoilProps) {
-  const groupRef = useRef<THREE.Group>(null);
-  const topFlangeRef = useRef<THREE.Mesh>(null);
-  const botFlangeRef = useRef<THREE.Mesh>(null);
-  const coreRef = useRef<THREE.Mesh>(null);
-  const coilsRef = useRef<THREE.Group>(null);
+export function WireCoil({ scrollState, labelRefs }: WireCoilProps) {
+  const clusterRef = useRef<THREE.Group>(null);
+  const bundleRefs = useRef<Array<THREE.Group | null>>([]);
+  const tempWorld = useMemo(() => new THREE.Vector3(), []);
   const { size } = useThree();
-  const isMobile = size.width < 768;
-  const isTablet = size.width >= 768 && size.width < 1024;
+  const isMobile = size.width <= 640;
+  const isTablet = size.width > 640 && size.width <= 1100;
 
-  // Build stacked wire windings once and reuse a single shared PBR material across ALL rings
-  const wireRings = useMemo(() => {
-    const count = 26;
-    const rings: { y: number; r: number; scaleY: number; idx: number }[] = [];
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1);
-      rings.push({
-        y: (t - 0.5) * 1.92,
-        r: 1.48 + Math.sin(t * Math.PI) * 0.035,
-        scaleY: 0.95,
-        idx: i
-      });
-    }
-    return rings;
-  }, []);
+  // Shared geometries across all 4 wire bundles for crisp 60fps performance
+  const geometries = useMemo(() => {
+    const ringOuter = new THREE.TorusGeometry(0.55, 0.024, 12, 60);
+    const ringMid = new THREE.TorusGeometry(0.49, 0.024, 10, 56);
+    const ringInner = new THREE.TorusGeometry(0.43, 0.024, 10, 52);
+    const spoolWire = new THREE.TorusGeometry(0.47, 0.022, 12, 56);
+    const innerCore = new THREE.CylinderGeometry(0.26, 0.26, 0.62, 32, 1, true);
+    const strap = new THREE.TorusGeometry(0.32, 0.012, 8, 28);
 
-  const ringGeo = useMemo(() => new THREE.TorusGeometry(1.48, 0.046, 18, 96), []);
-
-  const sharedWireMat = useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        color: FINISH_COLORS.copper.color.clone(),
-        emissive: FINISH_COLORS.copper.emissive.clone(),
-        emissiveIntensity: FINISH_COLORS.copper.emissiveIntensity,
-        metalness: FINISH_COLORS.copper.metalness,
-        roughness: FINISH_COLORS.copper.roughness,
-        clearcoat: 0.45,
-        clearcoatRoughness: 0.16,
-        envMapIntensity: 1.45
-      }),
-    []
-  );
-
-  const flangeGeo = useMemo(() => {
-    const shape = new THREE.Shape();
-    shape.absarc(0, 0, 1.92, 0, Math.PI * 2, false);
+    const flangeShape = new THREE.Shape();
+    flangeShape.absarc(0, 0, 0.68, 0, Math.PI * 2, false);
     const hole = new THREE.Path();
-    hole.absarc(0, 0, 0.72, 0, Math.PI * 2, true);
-    shape.holes.push(hole);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.14,
+    hole.absarc(0, 0, 0.24, 0, Math.PI * 2, true);
+    flangeShape.holes.push(hole);
+    const flange = new THREE.ExtrudeGeometry(flangeShape, {
+      depth: 0.055,
       bevelEnabled: true,
-      bevelThickness: 0.045,
-      bevelSize: 0.045,
-      bevelSegments: 4,
-      curveSegments: 64
+      bevelThickness: 0.018,
+      bevelSize: 0.018,
+      bevelSegments: 3,
+      curveSegments: 48
     });
-    geo.center();
-    return geo;
+    flange.center();
+
+    const accentRing = new THREE.TorusGeometry(0.48, 0.009, 8, 48);
+    return { ringOuter, ringMid, ringInner, spoolWire, innerCore, strap, flange, accentRing };
   }, []);
 
-  const flangeMat = useMemo(
-    () =>
+  // Dedicated PBR material per wire finish + shared spool flange/core materials
+  const materials = useMemo(() => {
+    const makeWireMat = (id: keyof typeof FINISH_SPEC) =>
       new THREE.MeshPhysicalMaterial({
-        color: "#2b3746",
-        metalness: 0.78,
-        roughness: 0.28,
-        clearcoat: 0.35
+        color: FINISH_SPEC[id].color,
+        emissive: FINISH_SPEC[id].emissive,
+        emissiveIntensity: FINISH_SPEC[id].emissiveIntensity,
+        metalness: FINISH_SPEC[id].metalness,
+        roughness: FINISH_SPEC[id].roughness,
+        clearcoat: 0.48,
+        clearcoatRoughness: 0.14,
+        envMapIntensity: 1.5
+      });
+
+    return {
+      copper: makeWireMat("copper"),
+      brass: makeWireMat("brass"),
+      gi: makeWireMat("gi"),
+      steel: makeWireMat("steel"),
+      strapCopper: new THREE.MeshStandardMaterial({ color: FINISH_SPEC.copper.strap, metalness: 0.9, roughness: 0.2 }),
+      strapBrass: new THREE.MeshStandardMaterial({ color: FINISH_SPEC.brass.strap, metalness: 0.9, roughness: 0.2 }),
+      strapGi: new THREE.MeshStandardMaterial({ color: FINISH_SPEC.gi.strap, metalness: 0.9, roughness: 0.2 }),
+      flange: new THREE.MeshPhysicalMaterial({
+        color: "#222b36",
+        metalness: 0.72,
+        roughness: 0.3,
+        clearcoat: 0.3
       }),
-    []
-  );
+      core: new THREE.MeshStandardMaterial({
+        color: "#1e2733",
+        metalness: 0.75,
+        roughness: 0.42,
+        side: THREE.DoubleSide
+      }),
+      accentBlue: new THREE.MeshStandardMaterial({
+        color: "#008cc2",
+        emissive: "#008cc2",
+        emissiveIntensity: 0.9,
+        metalness: 0.2,
+        roughness: 0.2
+      })
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
-      ringGeo.dispose();
-      flangeGeo.dispose();
-      sharedWireMat.dispose();
-      flangeMat.dispose();
+      Object.values(geometries).forEach((g) => g.dispose());
+      Object.values(materials).forEach((m) => m.dispose());
     };
-  }, [ringGeo, flangeGeo, sharedWireMat, flangeMat]);
-
-  const tempColor = useMemo(() => new THREE.Color(), []);
-  const tempEmissive = useMemo(() => new THREE.Color(), []);
+  }, [geometries, materials]);
 
   useFrame((state, delta) => {
-    const p = scrollState.current.progress;
+    const st = scrollState.current;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
     const w = state.size.width;
-    const mobile = w < 768;
-    const tablet = w >= 768 && w < 1024;
+    const h = state.size.height;
+    const vpW = typeof window !== "undefined" ? window.innerWidth : w;
+    const mobile = vpW <= 640;
+    const tablet = vpW > 640 && vpW <= 1100;
 
-    const unfold = smoothstep(0.14, 0.32, p) * (1 - smoothstep(0.8, 0.94, p));
-    const industrialShift = smoothstep(0.5, 0.66, p) * (1 - smoothstep(0.78, 0.9, p));
-    const clayRecede = smoothstep(0.68, 0.78, p) * (1 - smoothstep(0.85, 0.95, p));
-    const finalReform = smoothstep(0.84, 0.98, p);
-
-    if (groupRef.current) {
-      const desktopX =
-        -industrialShift * 2.15 +
-        clayRecede * 1.45 +
-        (p < 0.18 ? 1.85 : 0) * (1 - smoothstep(0.1, 0.24, p));
-      const targetX = mobile ? 0 : tablet ? 0 : desktopX;
-      const baseY = mobile ? 0 : tablet ? 0 : 0;
-      const targetY =
-        baseY +
-        Math.sin(t * 0.7) * 0.06 +
-        unfold * 0.1 -
-        industrialShift * 0.18 +
-        finalReform * 0.04;
-      const targetZ = mobile ? 0 : tablet ? 0 : -clayRecede * 1.8 - industrialShift * 0.6;
-      const heroShrink = 1 - smoothstep(0.05, 0.2, p);
-      const targetScale = mobile
-        ? 0.8
+    if (clusterRef.current) {
+      // Scale smoothly for both narrow AND short desktop viewports (e.g. 1280×720 laptops)
+      // so top downward-arrow labels never collide with the corner tag or headline.
+      const heightSafeScale = mobile
+        ? 0.78
         : tablet
-          ? 0.76
-          : 0.86 - heroShrink * 0.18 - clayRecede * 0.24 + finalReform * 0.04;
+          ? 0.82
+          : Math.min(0.8, Math.max(0.58, ((h - 275) / Math.max(360, h)) * 4.568 / 3.35));
+      const widthSafeScale = mobile || tablet ? 1 : Math.min(1, Math.max(0.7, (vpW - 560) / 800));
+      const targetScale = mobile || tablet ? heightSafeScale : Math.min(heightSafeScale, widthSafeScale * 0.82);
 
-      groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, targetX, dt * 4.5);
-      groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, targetY, dt * 4.5);
-      groupRef.current.position.z = THREE.MathUtils.lerp(groupRef.current.position.z, targetZ, dt * 4.5);
-      groupRef.current.scale.setScalar(THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, dt * 4.5));
+      const targetX = mobile || tablet ? 0 : vpW < 1360 ? 1.88 : 1.72;
+      const targetY =
+        Math.sin(t * 0.65) * 0.035 +
+        (mobile || tablet ? 0 : h < 820 ? -0.18 : -0.12);
 
-      const st = scrollState.current;
+      clusterRef.current.position.x = THREE.MathUtils.lerp(clusterRef.current.position.x, targetX, dt * 4.5);
+      clusterRef.current.position.y = THREE.MathUtils.lerp(clusterRef.current.position.y, targetY, dt * 4.5);
+      clusterRef.current.scale.setScalar(THREE.MathUtils.lerp(clusterRef.current.scale.x, targetScale, dt * 4.5));
+
+      // Inertial mouse/touch drag rotation for the entire 4-bundle cluster
       if (!st.isDragging) {
         st.dragRotY = (st.dragRotY ?? 0) + (st.dragVelY ?? 0);
-        st.dragRotX = THREE.MathUtils.clamp((st.dragRotX ?? 0) + (st.dragVelX ?? 0), -0.95, 0.95);
+        st.dragRotX = THREE.MathUtils.clamp((st.dragRotX ?? 0) + (st.dragVelX ?? 0), -0.85, 0.85);
         st.dragVelY = (st.dragVelY ?? 0) * 0.93;
         st.dragVelX = (st.dragVelX ?? 0) * 0.93;
       }
 
-      const mouseRotY = st.mouseX * 0.28;
-      const mouseRotX = st.mouseY * 0.16;
-      const targetRotY = t * 0.18 + p * Math.PI * 2.8 + mouseRotY + (st.dragRotY ?? 0);
-      const targetRotX = 0.42 + unfold * 0.22 - finalReform * 0.08 + mouseRotX + (st.dragRotX ?? 0);
+      const targetRotY = Math.sin(t * 0.25) * 0.16 + st.mouseX * 0.2 + (st.dragRotY ?? 0);
+      const targetRotX = 0.08 + st.mouseY * 0.12 + (st.dragRotX ?? 0);
 
-      groupRef.current.rotation.y = THREE.MathUtils.lerp(
-        groupRef.current.rotation.y,
+      clusterRef.current.rotation.y = THREE.MathUtils.lerp(
+        clusterRef.current.rotation.y,
         targetRotY,
-        dt * (st.isDragging ? 14 : 4.5)
+        dt * (st.isDragging ? 14 : 4.2)
       );
-      groupRef.current.rotation.x = THREE.MathUtils.lerp(
-        groupRef.current.rotation.x,
+      clusterRef.current.rotation.x = THREE.MathUtils.lerp(
+        clusterRef.current.rotation.x,
         targetRotX,
-        dt * (st.isDragging ? 14 : 4.5)
-      );
-      groupRef.current.rotation.z = THREE.MathUtils.lerp(
-        groupRef.current.rotation.z,
-        -0.18 + industrialShift * 0.32,
-        dt * 4
+        dt * (st.isDragging ? 14 : 4.2)
       );
     }
 
-    if (topFlangeRef.current && botFlangeRef.current) {
-      const spread = 1.12 + unfold * 0.38;
-      topFlangeRef.current.position.y = THREE.MathUtils.lerp(topFlangeRef.current.position.y, spread, dt * 5);
-      botFlangeRef.current.position.y = THREE.MathUtils.lerp(botFlangeRef.current.position.y, -spread, dt * 5);
-    }
+    // Individual coil rotation + active selection highlight pop
+    const selected = st.overrideFinish;
+    BUNDLES.forEach((b, i) => {
+      const grp = bundleRefs.current[i];
+      if (!grp) return;
 
-    if (coilsRef.current) {
-      coilsRef.current.children.forEach((child, i) => {
-        const meta = wireRings[i];
-        if (!meta) return;
-        const wave = Math.sin(meta.idx * 0.55 + p * 12) * 0.08;
-        const expand = 1 + unfold * (0.14 + wave * 0.45);
-        child.scale.set(expand, meta.scaleY, expand);
-        child.position.y = meta.y * (1 + unfold * 0.28);
-      });
-    }
+      const isActive = selected === "auto" || selected === b.id;
+      const targetS = selected === "auto" ? 1 : selected === b.id ? 1.24 : 0.78;
+      const targetZ = b.pos[2] + (selected === b.id ? 0.52 : selected === "auto" ? 0 : -0.25);
 
-    // Update ALL 26 rings uniformly via the shared material instance
-    const ov = scrollState.current.overrideFinish;
-    if (ov !== "auto") {
-      const target = FINISH_COLORS[ov];
-      sharedWireMat.color.lerp(target.color, dt * 6);
-      sharedWireMat.emissive.lerp(target.emissive, dt * 6);
-      sharedWireMat.emissiveIntensity = THREE.MathUtils.lerp(
-        sharedWireMat.emissiveIntensity,
-        target.emissiveIntensity,
+      grp.scale.setScalar(THREE.MathUtils.lerp(grp.scale.x, targetS, dt * 6));
+      grp.position.z = THREE.MathUtils.lerp(grp.position.z, targetZ, dt * 6);
+      grp.rotation.y = b.baseRot[1] + t * b.spinSpeed;
+      grp.rotation.x = b.baseRot[0] + Math.sin(t * 0.5 + i * 1.4) * 0.06;
+
+      // Subtle emissive lift when highlighted
+      const wireMat = materials[b.id];
+      const baseEmissive = FINISH_SPEC[b.id].emissiveIntensity;
+      wireMat.emissiveIntensity = THREE.MathUtils.lerp(
+        wireMat.emissiveIntensity,
+        selected === b.id ? baseEmissive + 0.18 : isActive ? baseEmissive : baseEmissive * 0.3,
         dt * 6
       );
-      sharedWireMat.metalness = THREE.MathUtils.lerp(sharedWireMat.metalness, target.metalness, dt * 6);
-      sharedWireMat.roughness = THREE.MathUtils.lerp(sharedWireMat.roughness, target.roughness, dt * 6);
-    } else {
-      let target = FINISH_COLORS.copper;
-      if (p < 0.28) {
-        target = FINISH_COLORS.copper;
-      } else if (p < 0.44) {
-        const k = smoothstep(0.28, 0.4, p);
-        tempColor.copy(FINISH_COLORS.copper.color).lerp(FINISH_COLORS.brass.color, k);
-        tempEmissive.copy(FINISH_COLORS.copper.emissive).lerp(FINISH_COLORS.brass.emissive, k);
-        sharedWireMat.color.lerp(tempColor, dt * 5);
-        sharedWireMat.emissive.lerp(tempEmissive, dt * 5);
-        return;
-      } else if (p < 0.62) {
-        const k = smoothstep(0.44, 0.56, p);
-        tempColor.copy(FINISH_COLORS.brass.color).lerp(FINISH_COLORS.gi.color, k);
-        tempEmissive.copy(FINISH_COLORS.brass.emissive).lerp(FINISH_COLORS.gi.emissive, k);
-        sharedWireMat.color.lerp(tempColor, dt * 5);
-        sharedWireMat.emissive.lerp(tempEmissive, dt * 5);
-        return;
-      } else {
-        target = FINISH_COLORS.copper;
+
+      // Live-project 3D world position to its floating arrow + product name (zero React re-renders)
+      const labelEl = labelRefs?.current[i];
+      if (labelEl && clusterRef.current) {
+        const isTop = HERO_BUNDLE_LABELS[i].placement === "top";
+        grp.getWorldPosition(tempWorld);
+        const worldScale = clusterRef.current.scale.x * grp.scale.x;
+        const offset = isTop
+          ? mobile ? 0.64 : 0.72
+          : b.isSpool
+            ? mobile ? 0.76 : 0.86
+            : mobile ? 0.64 : 0.72;
+        tempWorld.y += isTop ? offset * worldScale : -offset * worldScale;
+        tempWorld.project(state.camera);
+
+        if (tempWorld.z > 1) {
+          labelEl.style.opacity = "0";
+        } else {
+          const halfPad = mobile ? 50 : 72;
+          const rawX = (tempWorld.x * 0.5 + 0.5) * state.size.width;
+          const rawY = (-tempWorld.y * 0.5 + 0.5) * state.size.height;
+          const px = THREE.MathUtils.clamp(rawX, halfPad, Math.max(halfPad, state.size.width - halfPad));
+          // Keep full top-label height (text + gap + arrow ~56px) strictly below the corner tag (~116px) on side-by-side desktop
+          const minY = isTop ? (mobile || tablet ? 56 : 186) : 20;
+          const maxY = isTop
+            ? Math.max(minY, state.size.height - 90)
+            : Math.max(minY, state.size.height - (mobile ? 38 : 66));
+          const py = THREE.MathUtils.clamp(rawY, minY, maxY);
+
+          labelEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, ${isTop ? "-100%" : "0%"})`;
+          labelEl.style.opacity = selected === b.id || isActive ? "1" : "0.35";
+          labelEl.style.zIndex = selected === b.id ? "10" : String(Math.max(1, Math.round((1 - tempWorld.z) * 5)));
+          labelEl.classList.toggle("is-selected", selected === b.id);
+        }
       }
-      sharedWireMat.color.lerp(target.color, dt * 5);
-      sharedWireMat.emissive.lerp(target.emissive, dt * 5);
-      sharedWireMat.emissiveIntensity = THREE.MathUtils.lerp(
-        sharedWireMat.emissiveIntensity,
-        target.emissiveIntensity,
-        dt * 5
-      );
-      sharedWireMat.metalness = THREE.MathUtils.lerp(sharedWireMat.metalness, target.metalness, dt * 5);
-      sharedWireMat.roughness = THREE.MathUtils.lerp(sharedWireMat.roughness, target.roughness, dt * 5);
-    }
+    });
   });
+
+  const strapFor = (id: BundleConfig["id"]) =>
+    id === "copper" ? materials.strapCopper : id === "brass" ? materials.strapBrass : materials.strapGi;
 
   return (
     <group
-      ref={groupRef}
-      position={[isMobile || isTablet ? 0 : 1.85, 0, 0]}
-      rotation={[0.42, 0.5, -0.18]}
-      scale={isMobile ? 0.8 : isTablet ? 0.76 : 0.68}
+      ref={clusterRef}
+      position={[isMobile || isTablet ? 0 : 1.68, 0, 0]}
+      scale={isMobile ? 0.9 : isTablet ? 0.88 : 0.82}
     >
-      {/* Metallic End Flanges */}
-      <mesh ref={topFlangeRef} geometry={flangeGeo} material={flangeMat} position={[0, 1.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow />
-      <mesh ref={botFlangeRef} geometry={flangeGeo} material={flangeMat} position={[0, -1.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow />
-
-      {/* Inner Steel Barrel Core */}
-      <mesh ref={coreRef} castShadow receiveShadow>
-        <cylinderGeometry args={[0.92, 0.92, 2.22, 48, 1, true]} />
-        <meshStandardMaterial color="#273647" metalness={0.72} roughness={0.42} side={THREE.DoubleSide} />
-      </mesh>
-
-      {/* Precision Electric-Blue Machined Accent Ring on Top Flange */}
-      <mesh position={[0, 1.21, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.3, 0.014, 12, 80]} />
-        <meshStandardMaterial color="#248BFF" emissive="#248BFF" emissiveIntensity={1.15} metalness={0.2} roughness={0.2} />
-      </mesh>
-
-      {/* ALL 26 Wire Windings sharing the exact Devaa hero metallic PBR material */}
-      <group ref={coilsRef}>
-        {wireRings.map((ring) => (
-          <mesh
-            key={ring.idx}
-            geometry={ringGeo}
-            material={sharedWireMat}
-            position={[0, ring.y, 0]}
-            rotation={[Math.PI / 2, 0, 0]}
-            castShadow
-            receiveShadow
-          />
-        ))}
-      </group>
+      {BUNDLES.map((bundle, idx) => (
+        <group
+          key={bundle.id}
+          ref={(el) => {
+            bundleRefs.current[idx] = el;
+          }}
+          position={bundle.pos}
+          rotation={bundle.baseRot}
+        >
+          {bundle.isSpool ? (
+            /* 4th Bundle: Stainless / Book Stitching Wire wound upright on a sleek dark flanged spool */
+            <group>
+              <mesh geometry={geometries.flange} material={materials.flange} position={[0, 0, 0.34]} castShadow receiveShadow />
+              <mesh geometry={geometries.flange} material={materials.flange} position={[0, 0, -0.34]} castShadow receiveShadow />
+              <mesh geometry={geometries.accentRing} material={materials.accentBlue} position={[0, 0, 0.388]} />
+              <mesh geometry={geometries.innerCore} material={materials.core} rotation={[Math.PI / 2, 0, 0]} />
+              {RING_OFFSETS.map((offset, rIdx) => (
+                <mesh
+                  key={rIdx}
+                  geometry={geometries.spoolWire}
+                  material={materials.steel}
+                  position={[0, 0, offset * 0.96]}
+                  castShadow
+                  receiveShadow
+                />
+              ))}
+            </group>
+          ) : (
+            /* Bundles 1–3: Thick upright strapped flat wire coils matching Devaa Industries' real hero banner */
+            <group>
+              {RING_OFFSETS.map((offset, rIdx) => (
+                <group key={rIdx} position={[0, 0, offset]}>
+                  <mesh geometry={geometries.ringOuter} material={materials[bundle.id]} castShadow receiveShadow />
+                  <mesh geometry={geometries.ringMid} material={materials[bundle.id]} />
+                  <mesh geometry={geometries.ringInner} material={materials[bundle.id]} />
+                </group>
+              ))}
+              {STRAP_ANGLES.map((ang, sIdx) => (
+                <group key={sIdx} rotation={[0, 0, ang]}>
+                  <mesh
+                    geometry={geometries.strap}
+                    material={strapFor(bundle.id)}
+                    position={[0.49, 0, 0]}
+                    rotation={[Math.PI / 2, 0, 0]}
+                    scale={[0.31, 1.04, 1.04]}
+                  />
+                </group>
+              ))}
+            </group>
+          )}
+        </group>
+      ))}
     </group>
   );
 }

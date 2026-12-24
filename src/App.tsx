@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { CartProvider } from "./context/CartContext";
 import { CartDrawer } from "./components/CartDrawer";
@@ -6,16 +6,19 @@ import { FloatingWhatsApp } from "./components/FloatingWhatsApp";
 import { NavbarHUD } from "./components/NavbarHUD";
 import { Footer } from "./components/Footer";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { CustomCursor } from "./components/CustomCursor";
 import { WIRE_PRODUCTS } from "./data/devaaData";
-
-const HomePage = lazy(() => import("./pages/HomePage").then((page) => ({ default: page.HomePage })));
-const CompanyPage = lazy(() => import("./pages/CompanyPage").then((page) => ({ default: page.CompanyPage })));
-const ProductsPage = lazy(() => import("./pages/ProductsPage").then((page) => ({ default: page.ProductsPage })));
-const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage").then((page) => ({ default: page.ProductDetailPage })));
-const InfrastructurePage = lazy(() => import("./pages/InfrastructurePage").then((page) => ({ default: page.InfrastructurePage })));
-const ClientsPage = lazy(() => import("./pages/ClientsPage").then((page) => ({ default: page.ClientsPage })));
-const ContactPage = lazy(() => import("./pages/ContactPage").then((page) => ({ default: page.ContactPage })));
-const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((page) => ({ default: page.PrivacyPage })));
+import { BLOG_POSTS } from "./data/blogData";
+import { HomePage } from "./pages/HomePage";
+import { CompanyPage } from "./pages/CompanyPage";
+import { ProductsPage } from "./pages/ProductsPage";
+import { ProductDetailPage } from "./pages/ProductDetailPage";
+import { InfrastructurePage } from "./pages/InfrastructurePage";
+import { ClientsPage } from "./pages/ClientsPage";
+import { BlogPage } from "./pages/BlogPage";
+import { BlogPostPage } from "./pages/BlogPostPage";
+import { ContactPage } from "./pages/ContactPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 
 const ROUTE_METADATA: Record<string, { title: string; description: string }> = {
   "/": {
@@ -43,6 +46,11 @@ const ROUTE_METADATA: Record<string, { title: string; description: string }> = {
     description:
       "Discover the packaging, printing, construction, agriculture, and industrial sectors served by Devaa Industries."
   },
+  "/blog": {
+    title: "Blog & Product Guides",
+    description:
+      "Read practical guides on HDGI, NTBC brass, CCMS copper, book stitching gauges, electronic net weight, and wire packaging from Devaa Industries."
+  },
   "/contact": {
     title: "Contact & Enquiries",
     description:
@@ -61,12 +69,19 @@ function RouteMetadata() {
   useEffect(() => {
     const productId = pathname.startsWith("/products/") ? pathname.split("/")[2] : null;
     const product = productId ? WIRE_PRODUCTS.find((item) => item.id === productId) : undefined;
+    const blogSlug = pathname.startsWith("/blog/") ? pathname.split("/")[2] : null;
+    const blogPost = blogSlug ? BLOG_POSTS.find((item) => item.slug === blogSlug) : undefined;
     const route = product
       ? {
           title: product.name,
           description: `${product.description} Request a quotation from Devaa Industries (M Wire).`
         }
-      : ROUTE_METADATA[pathname] || ROUTE_METADATA["/"];
+      : blogPost
+        ? {
+            title: blogPost.title,
+            description: blogPost.excerpt
+          }
+        : ROUTE_METADATA[pathname] || ROUTE_METADATA["/"];
 
     document.title = `${route.title} | Devaa Industries (M Wire)`;
 
@@ -88,22 +103,23 @@ export default function App() {
       <BrowserRouter>
         <RouteMetadata />
         <ScrollToTop />
+        <CustomCursor />
         <div className="app-shell">
           <NavbarHUD />
           <main>
-            <Suspense fallback={<div className="route-loading" role="status">Loading page…</div>}>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/company" element={<CompanyPage />} />
-                <Route path="/products" element={<ProductsPage />} />
-                <Route path="/products/:productId" element={<ProductDetailPage />} />
-                <Route path="/infrastructure" element={<InfrastructurePage />} />
-                <Route path="/clients" element={<ClientsPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/company" element={<CompanyPage />} />
+              <Route path="/products" element={<ProductsPage />} />
+              <Route path="/products/:productId" element={<ProductDetailPage />} />
+              <Route path="/infrastructure" element={<InfrastructurePage />} />
+              <Route path="/clients" element={<ClientsPage />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/:slug" element={<BlogPostPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
           </main>
           <Footer />
           <CartDrawer />

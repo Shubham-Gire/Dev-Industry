@@ -1,13 +1,14 @@
-import { Component, type ReactNode, useEffect, useState } from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { WireCoil, type ScrollState } from "./WireCoil";
+import { WireCoil, HERO_BUNDLE_LABELS, type FinishId, type ScrollState } from "./WireCoil";
 import { ParticleSystem } from "./ParticleSystem";
 
 interface SceneManagerProps {
   scrollState: React.MutableRefObject<ScrollState>;
   darkMode?: boolean;
+  onSelectFinish?: (finish: FinishId) => void;
 }
 
 function ProceduralEnvironment() {
@@ -71,8 +72,9 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
   }
 }
 
-export function SceneManager({ scrollState, darkMode = false }: SceneManagerProps) {
+export function SceneManager({ scrollState, darkMode = false, onSelectFinish }: SceneManagerProps) {
   const [webglOk, setWebglOk] = useState(true);
+  const labelRefs = useRef<Array<HTMLElement | null>>([]);
 
   useEffect(() => {
     try {
@@ -165,8 +167,45 @@ export function SceneManager({ scrollState, darkMode = false }: SceneManagerProp
           <ProceduralEnvironment />
           <CameraController scrollState={scrollState} />
           <ParticleSystem scrollState={scrollState} />
-          <WireCoil scrollState={scrollState} />
+          <WireCoil scrollState={scrollState} labelRefs={labelRefs} />
         </Canvas>
+
+        <div className="hero-3d-labels" aria-label="Wire product names">
+          {HERO_BUNDLE_LABELS.map((item, idx) => (
+            <button
+              key={item.id}
+              ref={(el) => {
+                labelRefs.current[idx] = el;
+              }}
+              type="button"
+              className={`hero-3d-label ${item.placement === "top" ? "is-top" : "is-bottom"} ${darkMode ? "is-dark" : ""}`}
+              style={{ opacity: 0 }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => {
+                if (!onSelectFinish) return;
+                const next = scrollState.current.overrideFinish === item.id ? "auto" : item.id;
+                onSelectFinish(next);
+              }}
+            >
+              <svg
+                className="hero-3d-label-arrow"
+                width="12"
+                height="24"
+                viewBox="0 0 12 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <line x1="6" y1="24" x2="6" y2="2" stroke="currentColor" strokeWidth="1.4" />
+                <polyline points="2,6.5 6,2 10,6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" strokeLinejoin="miter" />
+                <circle cx="6" cy="2" r="1.5" fill={item.swatch} />
+              </svg>
+              <span className="hero-3d-label-text">
+                <strong>{item.name}</strong>
+                <span className="hero-3d-label-sub">{item.sub}</span>
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </WebGLErrorBoundary>
   );

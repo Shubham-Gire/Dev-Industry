@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { COMPANY, CLAY_VALUES, APPLICATION_SECTORS } from "../data/devaaData";
 import { SceneManager } from "../three/SceneManager";
 import type { ScrollState } from "../three/WireCoil";
-import { ProcessLine3DSection } from "../process-line/ProcessLine3DSection";
 import { WireProcessFilm } from "../components/WireProcessFilm";
 
 const FINISH_BTNS: { id: ScrollState["overrideFinish"]; label: string }[] = [
@@ -217,8 +216,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* NEW ISOLATED 3D MANUFACTURING PROCESS LINE SECTION (Stages 01–07) */}
-      <ProcessLine3DSection />
+      {/* 7-STAGE THREE.JS PARTICLE & MORPHING WIRE FILM (Stages 01–07) */}
+      <WireProcessFilm />
 
       {/* 2. PROCESS MARQUEE TICKER */}
       <div className="atp-ticker" aria-hidden="true">
@@ -279,9 +278,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* 5. DARK #17191C 7-STAGE THREE.JS PARTICLE & MORPHING WIRE FILM */}
-      <WireProcessFilm />
 
       {/* 6. FOUR CORE WIRE CATEGORIES (NUMBERED ARCHITECTURAL CARDS) */}
       <section className="atp-section atp-section-alt">

@@ -989,16 +989,32 @@ export function WireProcessFilm() {
     };
     window.addEventListener("resize", onResize);
 
-    const windowWeight = (p: number, center: number, halfWidth: number) => {
-      const d = Math.abs(p - center);
-      if (d >= halfWidth) return 0;
-      const x = 1 - d / halfWidth;
-      return x * x * (3 - 2 * x);
+    // Flat-top smooth envelope guaranteeing ZERO overlap between adjacent stages:
+    // Stage spacing is 1/6 (0.1667). With outer = 0.081 (< 0.0833 midpoint),
+    // two machines can NEVER occupy (0, 0, 0) at the same time.
+    // Returns signed local offset dNorm (-1..+1) for horizontal slide-in / slide-out.
+    const stageState = (p: number, idx: number) => {
+      const center = idx / 6;
+      const d = p - center; // negative = entering from right, positive = exiting left
+      const absD = Math.abs(d);
+      const inner = 0.046;
+      const outer = 0.081;
+
+      if (absD >= outer) {
+        return { w: 0, slideX: d < 0 ? 5.6 : -5.6 };
+      }
+      if (absD <= inner) {
+        return { w: 1, slideX: 0 };
+      }
+      const tNorm = 1 - (absD - inner) / (outer - inner); // 1 at inner -> 0 at outer
+      const w = tNorm * tNorm * (3 - 2 * tNorm);
+      const slide = (1 - w) * 5.6 * (d < 0 ? 1 : -1);
+      return { w, slideX: slide };
     };
 
     const projectCallout = (el: HTMLDivElement | null, world: THREE.Vector3, alpha: number) => {
       if (!el) return;
-      if (alpha < 0.05) {
+      if (alpha < 0.15) {
         el.style.opacity = "0";
         return;
       }
@@ -1021,32 +1037,43 @@ export function WireProcessFilm() {
       const t = clock.elapsedTime;
       const p = stateObj.progress;
 
-      const w1 = windowWeight(p, 0 / 6, 0.12);
-      const w2 = windowWeight(p, 1 / 6, 0.15);
-      const w3 = windowWeight(p, 2 / 6, 0.15);
-      const w4 = windowWeight(p, 3 / 6, 0.15);
-      const w5 = windowWeight(p, 4 / 6, 0.15);
-      const w6 = windowWeight(p, 5 / 6, 0.15);
-      const w7 = windowWeight(p, 6 / 6, 0.17);
+      const s1 = stageState(p, 0);
+      const s2 = stageState(p, 1);
+      const s3 = stageState(p, 2);
+      const s4 = stageState(p, 3);
+      const s5 = stageState(p, 4);
+      const s6 = stageState(p, 5);
+      const s7 = stageState(p, 6);
 
-      // STAGE 01 (UNTOUCHED): particle condensation -> raw 5.5 mm rod coil
+      const w1 = s1.w;
+      const w2 = s2.w;
+      const w3 = s3.w;
+      const w4 = s4.w;
+      const w5 = s5.w;
+      const w6 = s6.w;
+      const w7 = s7.w;
+
+      // STAGE 01 (UNTOUCHED look): particle condensation -> raw 5.5 mm rod coil
+      // Exits cleanly to the left BEFORE Stage 02 enters (zero collision!)
       const entryForm = Math.max(stateObj.form, p > 0.01 ? 1 : 0);
       cloudUniforms.uTime.value = t;
       cloudUniforms.uForm.value = entryForm;
-      cloudUniforms.uAlpha.value =
-        Math.max(0, 1 - Math.max(0, p * 5.2 - 0.18)) * 0.95 + w1 * 0.3 * (1 - entryForm * 0.5);
+      cloudUniforms.uAlpha.value = w1 * Math.max(0.25, 1 - Math.max(0, p * 9.5));
       cloudPoints.visible = cloudUniforms.uAlpha.value > 0.02;
+      cloudPoints.position.x = s1.slideX;
       cloudPoints.rotation.y = t * 0.15;
 
-      const coilW = w2 > 0.05 ? 0 : w1 * Math.max(0.28, entryForm);
+      const coilW = w1 * Math.max(0.28, entryForm);
       primaryCoil.visible = coilW > 0.02;
-      primaryCoil.scale.setScalar(0.85 + coilW * 0.15);
+      primaryCoil.position.x = s1.slideX;
+      primaryCoil.scale.setScalar(0.84 + coilW * 0.16);
       primaryCoil.rotation.y = t * 0.32 + p * 3.0;
       primaryCoil.rotation.x = 0.2 + Math.sin(t * 0.5) * 0.08;
 
       // STAGE 02: SLM Wire Drawing (stationary capstans & frame; wire flow pulses only)
       drawGroup.visible = w2 > 0.02;
-      drawGroup.scale.setScalar(0.78 + w2 * 0.22);
+      drawGroup.position.x = s2.slideX;
+      drawGroup.scale.setScalar(0.82 + w2 * 0.18);
       drawFlowBeads.forEach((bead, idx) => {
         const u = (t * 0.45 + idx / drawFlowBeads.length) % 1;
         bead.position.set(-3.4 + u * 6.5, -0.46, 0.26);
@@ -1054,14 +1081,16 @@ export function WireProcessFilm() {
 
       // STAGE 03: Bell-Type Annealing (stationary coils + lowering heated outer bell hood)
       annealGroup.visible = w3 > 0.02;
-      annealGroup.scale.setScalar(0.8 + w3 * 0.2);
+      annealGroup.position.x = s3.slideX;
+      annealGroup.scale.setScalar(0.82 + w3 * 0.18);
       bellHoodGroup.position.y = (1 - w3) * 2.15;
       matAnnealGlow.emissiveIntensity = 1.0 + w3 * 0.85 + Math.sin(t * 2.5) * 0.15;
       accentRed.intensity = w3 * 22;
 
       // STAGE 04: Continuous Hot-Dip Galvanizing (bath + sinker + rising zinc vapor)
       galvGroup.visible = w4 > 0.02;
-      galvGroup.scale.setScalar(0.8 + w4 * 0.2);
+      galvGroup.position.x = s4.slideX;
+      galvGroup.scale.setScalar(0.82 + w4 * 0.18);
       galvRollers.forEach((gr) => {
         gr.rotation.z -= dt * 2.2;
       });
@@ -1077,7 +1106,8 @@ export function WireProcessFilm() {
 
       // STAGE 05: Tandem Flattening Mill (horizontal rolls spin Z; vertical edgers spin Y)
       flatGroup.visible = w5 > 0.02;
-      flatGroup.scale.setScalar(0.78 + w5 * 0.22);
+      flatGroup.position.x = s5.slideX;
+      flatGroup.scale.setScalar(0.82 + w5 * 0.18);
       strRollers.forEach((sr, idx) => {
         sr.rotation.z += dt * (idx % 2 === 0 ? -3.0 : 3.0);
       });
@@ -1092,7 +1122,8 @@ export function WireProcessFilm() {
 
       // STAGE 06: Electronic Re-Coiling & Lab Probe
       qcGroup.visible = w6 > 0.02;
-      qcGroup.scale.setScalar(0.8 + w6 * 0.2);
+      qcGroup.position.x = s6.slideX;
+      qcGroup.scale.setScalar(0.82 + w6 * 0.18);
       qcCoil.rotation.x -= dt * 0.9;
       traverseGuide.position.x = 0.05 + Math.sin(t * 1.4) * 0.52;
       probeGroup.position.y = (1 - w6) * 1.8 + 0.08 + Math.sin(t * 2.2) * 0.05;
@@ -1100,7 +1131,8 @@ export function WireProcessFilm() {
 
       // STAGE 07: Finished Trio & Moisture-Proof Pack
       trioGroup.visible = w7 > 0.02;
-      trioGroup.scale.setScalar(0.76 + w7 * 0.24);
+      trioGroup.position.x = s7.slideX;
+      trioGroup.scale.setScalar(0.82 + w7 * 0.18);
       trioCopper.rotation.y = 0.42 + t * 0.22;
       trioBrass.rotation.y = -0.24 - t * 0.2;
       trioGalv.rotation.y = -0.46 + t * 0.22;
@@ -1116,12 +1148,12 @@ export function WireProcessFilm() {
       camera.position.z += (targetCamZ - camera.position.z) * 0.08;
       camera.lookAt(0, -0.1, 0);
 
-      // 3D-projected callouts for Stages 06 & 07
-      projectCallout(dimRefs.current[0], new THREE.Vector3(0.45, 1.38, 0.2), w6);
-      projectCallout(dimRefs.current[1], new THREE.Vector3(1.45, -1.55, 0.6), w6);
-      projectCallout(dimRefs.current[2], new THREE.Vector3(-2.15, -1.08, 0.1), w7);
-      projectCallout(dimRefs.current[3], new THREE.Vector3(0.0, 1.42, 0.35), w7);
-      projectCallout(dimRefs.current[4], new THREE.Vector3(1.9, -1.08, 0.1), w7);
+      // 3D-projected callouts follow each stage's slide offset cleanly
+      projectCallout(dimRefs.current[0], new THREE.Vector3(0.45 + s6.slideX, 1.38, 0.2), w6);
+      projectCallout(dimRefs.current[1], new THREE.Vector3(1.45 + s6.slideX, -1.55, 0.6), w6);
+      projectCallout(dimRefs.current[2], new THREE.Vector3(-2.15 + s7.slideX, -1.08, 0.1), w7);
+      projectCallout(dimRefs.current[3], new THREE.Vector3(0.0 + s7.slideX, 1.42, 0.35), w7);
+      projectCallout(dimRefs.current[4], new THREE.Vector3(1.9 + s7.slideX, -1.08, 0.1), w7);
 
       composer.render();
     };

@@ -267,3 +267,108 @@ export function triggerPdfDownload(blob: Blob, filename: string): void {
   document.body.removeChild(a);
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+
+export interface EnquiryPdfInput {
+  name: string;
+  company: string;
+  phone: string;
+  email?: string;
+  product: string;
+  quantity?: string;
+  message: string;
+}
+
+/**
+ * Generate a branded, valid A4 PDF wire enquiry sheet for Devaa Industries (M Wire).
+ */
+export function generateEnquiryPdf(data: EnquiryPdfInput): GeneratedOrderPdf {
+  const now = new Date();
+  const isoDate = now.toISOString().slice(0, 10);
+  const dateLabel = now.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+  const refSuffix = String(now.getTime()).slice(-6);
+  const refId = `ENQ-${refSuffix}`;
+  const filename = `Devaa-Industries-Enquiry-${refId}.pdf`;
+
+  const W = 595.28;
+  const MARGIN = 42;
+  const CONTENT_W = W - MARGIN * 2;
+
+  const drawText = (x: number, y: number, text: string, size = 10, bold = false, rgb = "0.09 0.1 0.11") =>
+    `${rgb} rg BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${pdfSafe(text)}) Tj ET\n`;
+
+  const drawRect = (x: number, y: number, w: number, h: number, rgb: string) =>
+    `${rgb} rg ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f\n`;
+
+  const drawLine = (x1: number, y1: number, x2: number, y2: number, width = 0.6, rgb = "0.82 0.85 0.88") =>
+    `${rgb} RG ${width} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S\n`;
+
+  let s = "";
+  let y = 724;
+
+  // Header banner
+  s += drawRect(0, 756, W, 86, "0.06 0.07 0.08");
+  s += drawRect(0, 751, W, 5, "0 0.55 0.76");
+  s += drawText(MARGIN, 804, "DEVAA INDUSTRIES  |  M WIRE", 16, true, "1 1 1");
+  s += drawText(MARGIN, 786, "ESTABLISHED 1989  |  MIDC AHMEDNAGAR, MAHARASHTRA", 8.5, false, "0.75 0.79 0.83");
+  s += drawText(MARGIN, 770, `${SITE_CONFIG.primaryPhone}  /  ${SITE_CONFIG.secondaryPhone}  |  ${SITE_CONFIG.email}`, 8.5, false, "0.75 0.79 0.83");
+
+  s += drawText(W - MARGIN - 148, 804, "PRODUCT ENQUIRY", 11, true, "0.3 0.73 0.9");
+  s += drawText(W - MARGIN - 148, 786, `Ref: ${refId}`, 9, true, "1 1 1");
+  s += drawText(W - MARGIN - 148, 770, `Date: ${dateLabel}`, 8.5, false, "0.75 0.79 0.83");
+
+  // Contact details card
+  s += drawRect(MARGIN, y - 82, CONTENT_W, 82, "0.96 0.965 0.97");
+  s += drawRect(MARGIN, y - 82, 3, 82, "0 0.55 0.76");
+  s += drawText(MARGIN + 14, y - 18, "CONTACT DETAILS", 8, true, "0 0.55 0.76");
+  s += drawText(MARGIN + 14, y - 38, `Name: ${data.name}`, 10, true);
+  s += drawText(MARGIN + 14, y - 56, `Phone / WhatsApp: ${data.phone}`, 9.5, false, "0.25 0.28 0.31");
+  s += drawText(MARGIN + 14, y - 72, `Email: ${data.email?.trim() || "-"}`, 9, false, "0.25 0.28 0.31");
+  s += drawText(MARGIN + 280, y - 38, `Company: ${data.company.trim() || "-"}`, 9.5, false);
+  s += drawText(MARGIN + 280, y - 56, `Quantity / Gauge: ${data.quantity?.trim() || "-"}`, 9, false, "0.25 0.28 0.31");
+  y -= 110;
+
+  // Product requirement bar
+  s += drawRect(MARGIN, y - 22, CONTENT_W, 24, "0.09 0.1 0.11");
+  s += drawText(MARGIN + 12, y - 14, "PRODUCT REQUIREMENT", 8.5, true, "1 1 1");
+  y -= 24;
+  const prodLines = wrapText(data.product, 68);
+  const prodH = Math.max(34, prodLines.length * 14 + 18);
+  s += drawRect(MARGIN, y - prodH, CONTENT_W, prodH, "0.96 0.965 0.97");
+  s += drawRect(MARGIN, y - prodH, 3, prodH, "0.83 0.14 0.15");
+  prodLines.forEach((line, i) => {
+    s += drawText(MARGIN + 14, y - 20 - i * 14, line, 10.5, true);
+  });
+  y -= prodH + 28;
+
+  // Message block
+  s += drawText(MARGIN, y, "MESSAGE / SPECIFICATIONS", 8.5, true, "0.83 0.14 0.15");
+  y -= 16;
+  const msgText = data.message.trim() || "Please share current unit rates, available gauges, MOQ, and dispatch schedule.";
+  const msgLines = wrapText(msgText, 78);
+  const msgBoxH = Math.max(70, msgLines.length * 15 + 24);
+  s += drawRect(MARGIN, y - msgBoxH, CONTENT_W, msgBoxH, "0.97 0.975 0.98");
+  s += drawLine(MARGIN, y, W - MARGIN, y, 0.8, "0.82 0.85 0.88");
+  s += drawLine(MARGIN, y - msgBoxH, W - MARGIN, y - msgBoxH, 0.8, "0.82 0.85 0.88");
+  msgLines.forEach((line, i) => {
+    s += drawText(MARGIN + 14, y - 22 - i * 15, line, 9.5, false, "0.2 0.23 0.26");
+  });
+  y -= msgBoxH + 34;
+
+  // Supplier metadata
+  s += drawText(MARGIN, y, `Supplier: ${SITE_CONFIG.companyName} (${SITE_CONFIG.brandName}) - ${SITE_CONFIG.address}`, 8.5, false, "0.41 0.44 0.47");
+  s += drawText(MARGIN, y - 14, `Business Hours: ${SITE_CONFIG.businessHours}  |  Generated: ${isoDate}`, 8.5, false, "0.41 0.44 0.47");
+
+  // Footer
+  s += drawLine(MARGIN, 58, W - MARGIN, 58, 0.8, "0.09 0.1 0.11");
+  s += drawText(MARGIN, 44, "Packing: 100 gsm poly bag + poly coated paper + 3-layer poly bag or corrugated box. Electronic net weight.", 7.5, false, "0.41 0.44 0.47");
+  s += drawText(MARGIN, 32, "Wholesale rates, GST & dispatch schedule are confirmed by Devaa Industries upon receipt of this enquiry.", 7.5, false, "0.41 0.44 0.47");
+  s += drawText(W - MARGIN - 42, 32, "Page 1", 7.5, true, "0.09 0.1 0.11");
+
+  const blob = buildPdfBlobFromStreams([s]);
+  const file = new File([blob], filename, { type: "application/pdf" });
+  return { blob, file, filename, refId, dateLabel };
+}

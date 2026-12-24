@@ -26,7 +26,7 @@ export function CartDrawer() {
     phone: "",
     city: "",
     note: "",
-    website: "" // honeypot spam guard
+    hpField: "" // honeypot spam guard (autofill-safe name)
   });
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<"name" | "phone" | "company" | "city" | "note">>({});
@@ -62,7 +62,7 @@ export function CartDrawer() {
 
   const updateBuyerField = (field: keyof typeof buyer, value: string) => {
     setBuyer((prev) => ({ ...prev, [field]: value }));
-    if (field !== "website" && fieldErrors[field]) {
+    if (field !== "hpField" && fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
     if (error) setError("");
@@ -70,7 +70,7 @@ export function CartDrawer() {
 
   const handleCheckout = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (buyer.website.trim()) return; // silent honeypot block
+    if (buyer.hpField.trim()) return; // silent honeypot block
     if (items.length === 0) {
       setError("Add at least one wire item from the aisles before purchasing.");
       setOrderReady(null);
@@ -129,35 +129,15 @@ export function CartDrawer() {
     setPdfNotice(`Downloaded ${orderReady.pdf.filename}. Attach it in WhatsApp or Email.`);
   };
 
-  const handleWhatsAppWithPdf = async () => {
+  const handleWhatsAppWithPdf = () => {
     if (!orderReady) return;
-    const { file, blob, filename } = orderReady.pdf;
+    const { blob, filename } = orderReady.pdf;
 
-    // On phones supporting Web Share with files, open native share sheet with the actual PDF attached.
-    if (
-      typeof navigator !== "undefined" &&
-      typeof navigator.share === "function" &&
-      typeof navigator.canShare === "function" &&
-      navigator.canShare({ files: [file] })
-    ) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: `Devaa Industries Order ${orderReady.pdf.refId}`,
-          text: orderReady.summary
-        });
-        setPdfNotice("PDF shared! Choose WhatsApp and send to Devaa Industries.");
-        return;
-      } catch (err) {
-        // User cancelled share dialog — don't force an extra popup unless it wasn't an AbortError.
-        if (err instanceof DOMException && err.name === "AbortError") return;
-      }
-    }
-
-    // Desktop fallback: download the branded PDF immediately and open WhatsApp Web prefilled.
+    // Always download the branded PDF and open WhatsApp directly to Devaa Industries' number
+    // (avoids the generic OS Share Sheet that makes users search contacts manually).
     triggerPdfDownload(blob, filename);
     window.open(orderReady.whatsapp, "_blank", "noopener,noreferrer");
-    setPdfNotice(`Downloaded ${filename}. Just drag & drop it into the open WhatsApp chat.`);
+    setPdfNotice(`Downloaded ${filename} and opened WhatsApp to ${SITE_CONFIG.primaryPhone}. Attach the PDF right inside that chat.`);
   };
 
   return (
@@ -241,11 +221,13 @@ export function CartDrawer() {
                 {/* Honeypot anti-spam field */}
                 <input
                   type="text"
-                  name="website"
-                  value={buyer.website}
-                  onChange={(e) => updateBuyerField("website", e.target.value)}
+                  name="devaa_cart_hp"
+                  value={buyer.hpField}
+                  onChange={(e) => updateBuyerField("hpField", e.target.value)}
                   tabIndex={-1}
-                  autoComplete="off"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   className="hp-field"
                   aria-hidden="true"
                 />
@@ -333,7 +315,7 @@ export function CartDrawer() {
                       className="btn-brass btn-sm"
                       onClick={handleWhatsAppWithPdf}
                     >
-                      <MessageSquare size={14} /> Send PDF via WhatsApp
+                      <MessageSquare size={14} /> Send via WhatsApp ({SITE_CONFIG.primaryPhone})
                     </button>
                     <button
                       type="button"
@@ -348,7 +330,7 @@ export function CartDrawer() {
                   </div>
                   <p className="cart-pdf-hint">
                     {pdfNotice ||
-                      "On supported phones, this opens Share with your PDF attached. On desktop, the PDF downloads automatically to attach in WhatsApp chat."}
+                      `Downloads your order PDF and opens WhatsApp directly to ${SITE_CONFIG.primaryPhone} with your order summary prefilled — just attach the downloaded PDF in chat.`}
                   </p>
                 </div>
               )}

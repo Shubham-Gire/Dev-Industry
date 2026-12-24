@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { X, ArrowRight, Mail, MessageSquare } from "lucide-react";
+import { X, ArrowRight, Mail, MessageSquare, FileDown, CheckCircle2 } from "lucide-react";
 import { COMPANY, WIRE_PRODUCTS } from "../data/devaaData";
 import { SITE_CONFIG } from "../config/siteConfig";
 import { validateContactEnquiryForm, type FieldErrors } from "../utils/formValidation";
+import { generateEnquiryPdf, triggerPdfDownload, type GeneratedOrderPdf } from "../utils/orderPdf";
 
 const POPUP_DELAY_MS = 15_000;
 const DISMISS_STORAGE_KEY = "devaa_enquiry_popup_dismissed";
@@ -22,13 +23,19 @@ export function EnquiryPopup() {
     product: WIRE_PRODUCTS[0].name,
     quantity: "",
     message: "",
-    website: "" // honeypot anti-spam field
+    hpField: "" // honeypot anti-spam field (autofill-safe name)
   });
   const [formError, setFormError] = useState("");
+  const [pdfNotice, setPdfNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<
     FieldErrors<"name" | "company" | "phone" | "email" | "quantity" | "message">
   >({});
-  const [dispatchReady, setDispatchReady] = useState<{ mailto: string; whatsapp: string } | null>(null);
+  const [dispatchReady, setDispatchReady] = useState<{
+    mailto: string;
+    whatsapp: string;
+    summary: string;
+    pdf: GeneratedOrderPdf;
+  } | null>(null);
 
   // Trigger 15 seconds after the visitor first scrolls (once per session, skipped on /contact)
   useEffect(() => {
@@ -112,7 +119,7 @@ export function EnquiryPopup() {
 
   const updateField = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    if (field !== "website" && field !== "product" && fieldErrors[field]) {
+    if (field !== "hpField" && field !== "product" && fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
     if (formError) setFormError("");
@@ -120,7 +127,7 @@ export function EnquiryPopup() {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (formData.website.trim()) return;
+    if (formData.hpField.trim()) return;
 
     const validation = validateContactEnquiryForm(formData);
     setFieldErrors(validation);
@@ -133,22 +140,38 @@ export function EnquiryPopup() {
     }
 
     setFormError("");
+    setPdfNotice("");
+
+    const pdf = generateEnquiryPdf({
+      name: formData.name.trim(),
+      company: formData.company.trim(),
+      phone: formData.phone.trim(),
+      email: formData.email.trim(),
+      product: formData.product,
+      quantity: formData.quantity.trim(),
+      message: formData.message.trim()
+    });
+
     const bodyText = [
-      `Quick Wire Enquiry — Devaa Industries (M Wire)`,
+      `Quick Wire Enquiry — Devaa Industries (M Wire) (${pdf.refId})`,
       `Name: ${formData.name.trim()}`,
       formData.company.trim() ? `Company: ${formData.company.trim()}` : null,
       `Phone: ${formData.phone.trim()}`,
       formData.email.trim() ? `Email: ${formData.email.trim()}` : null,
       `Product: ${formData.product}`,
       formData.quantity.trim() ? `Quantity / Gauge: ${formData.quantity.trim()}` : null,
-      formData.message.trim() ? `Message: ${formData.message.trim()}` : null
+      formData.message.trim() ? `Message: ${formData.message.trim()}` : null,
+      ``,
+      `Enquiry PDF (${pdf.filename}) attached.`
     ]
-      .filter(Boolean)
+      .filter((line) => line !== null)
       .join("\n");
 
     setDispatchReady({
+      summary: bodyText,
+      pdf,
       mailto: `mailto:${COMPANY.email}?subject=${encodeURIComponent(
-        `Enquiry: ${formData.product} — ${formData.name.trim()}`
+        `Enquiry ${pdf.refId}: ${formData.product} — ${formData.name.trim()}`
       )}&body=${encodeURIComponent(bodyText)}`,
       whatsapp: SITE_CONFIG.buildWhatsAppUrl(bodyText)
     });
@@ -158,6 +181,22 @@ export function EnquiryPopup() {
     } catch {
       // ignore storage failure
     }
+  };
+
+  const handleDownloadPdfOnly = () => {
+    if (!dispatchReady) return;
+    triggerPdfDownload(dispatchReady.pdf.blob, dispatchReady.pdf.filename);
+    setPdfNotice(`Downloaded ${dispatchReady.pdf.filename}. Attach it in WhatsApp or Email.`);
+  };
+
+  const handleWhatsAppWithPdf = () => {
+    if (!dispatchReady) return;
+    const { blob, filename } = dispatchReady.pdf;
+
+    // Always download the branded PDF and open WhatsApp directly to Devaa Industries' number.
+    triggerPdfDownload(blob, filename);
+    window.open(dispatchReady.whatsapp, "_blank", "noopener,noreferrer");
+    setPdfNotice(`Downloaded ${filename} and opened WhatsApp to ${SITE_CONFIG.primaryPhone}. Attach the PDF right inside that chat.`);
   };
 
   if (!isOpen) return null;
@@ -201,11 +240,13 @@ export function EnquiryPopup() {
         <form className="enq-popup-form" onSubmit={handleSubmit} noValidate>
           <input
             type="text"
-            name="website"
-            value={formData.website}
-            onChange={(e) => updateField("website", e.target.value)}
+            name="devaa_popup_hp"
+            value={formData.hpField}
+            onChange={(e) => updateField("hpField", e.target.value)}
             tabIndex={-1}
-            autoComplete="off"
+            autoComplete="new-password"
+            data-lpignore="true"
+            data-1p-ignore="true"
             className="hp-field"
             aria-hidden="true"
           />
@@ -318,25 +359,34 @@ export function EnquiryPopup() {
 
           {dispatchReady && (
             <div className="atp-dispatch-box" role="status">
-              <p>Enquiry ready — choose how to send it directly to Devaa Industries:</p>
+              <div className="order-ready-head" style={{ marginBottom: 8 }}>
+                <CheckCircle2 size={17} />
+                <strong>Enquiry PDF Ready ({dispatchReady.pdf.refId})</strong>
+              </div>
+              <p>Send your branded enquiry PDF directly to Devaa Industries:</p>
               <div className="atp-dispatch-actions">
-                <a
-                  href={dispatchReady.whatsapp}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
                   className="atp-btn atp-btn-blue"
-                  onClick={handleClose}
+                  onClick={handleWhatsAppWithPdf}
                 >
-                  <MessageSquare size={14} /> SEND VIA WHATSAPP
-                </a>
-                <a
-                  href={dispatchReady.mailto}
+                  <MessageSquare size={14} /> WHATSAPP ({SITE_CONFIG.primaryPhone})
+                </button>
+                <button
+                  type="button"
                   className="atp-btn atp-btn-outline"
-                  onClick={handleClose}
+                  onClick={handleDownloadPdfOnly}
                 >
-                  <Mail size={14} /> OPEN IN EMAIL
+                  <FileDown size={14} /> DOWNLOAD PDF
+                </button>
+                <a href={dispatchReady.mailto} className="atp-btn atp-btn-outline">
+                  <Mail size={14} /> EMAIL
                 </a>
               </div>
+              <p className="cart-pdf-hint">
+                {pdfNotice ||
+                  `Downloads your enquiry PDF and opens WhatsApp directly to ${SITE_CONFIG.primaryPhone} with your details prefilled — just attach the downloaded PDF in chat.`}
+              </p>
             </div>
           )}
         </form>

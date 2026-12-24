@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Mail, MessageSquare, ArrowRight } from "lucide-react";
+import { Mail, MessageSquare, ArrowRight, FileDown, CheckCircle2 } from "lucide-react";
 import { COMPANY, WIRE_PRODUCTS } from "../data/devaaData";
 import { SITE_CONFIG } from "../config/siteConfig";
 import { PageHeader } from "../components/PageHeader";
 import { validateContactEnquiryForm, type FieldErrors } from "../utils/formValidation";
+import { generateEnquiryPdf, triggerPdfDownload, type GeneratedOrderPdf } from "../utils/orderPdf";
 
 export function ContactPage() {
   const [searchParams] = useSearchParams();
@@ -18,13 +19,20 @@ export function ContactPage() {
     product: initialProduct,
     quantity: "",
     message: "",
-    website: "" // honeypot spam guard
+    hpField: "" // honeypot spam guard (non-autofill name)
   });
   const [formError, setFormError] = useState("");
+  const [pdfNotice, setPdfNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<
     FieldErrors<"name" | "company" | "phone" | "email" | "quantity" | "message">
   >({});
-  const [dispatchReady, setDispatchReady] = useState<{ mailto: string; whatsapp: string } | null>(null);
+  const [dispatchReady, setDispatchReady] = useState<{
+    mailto: string;
+    whatsapp: string;
+    summary: string;
+    pdf: GeneratedOrderPdf;
+  } | null>(null);
+  const dispatchBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const p = searchParams.get("product");
@@ -33,11 +41,7 @@ export function ContactPage() {
 
   const updateField = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    if (
-      field !== "website" &&
-      field !== "product" &&
-      fieldErrors[field]
-    ) {
+    if (field !== "hpField" && field !== "product" && fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
     if (formError) setFormError("");
@@ -45,7 +49,7 @@ export function ContactPage() {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (formData.website.trim()) return; // silent honeypot block
+    if (formData.hpField.trim()) return; // silent honeypot block
 
     const validation = validateContactEnquiryForm(formData);
     setFieldErrors(validation);
@@ -56,24 +60,63 @@ export function ContactPage() {
       e.currentTarget.querySelector<HTMLElement>(`[name="${firstKey}"]`)?.focus();
       return;
     }
+
     setFormError("");
+    setPdfNotice("");
+
+    const pdf = generateEnquiryPdf({
+      name: formData.name.trim(),
+      company: formData.company.trim(),
+      phone: formData.phone.trim(),
+      email: formData.email.trim(),
+      product: formData.product,
+      quantity: formData.quantity.trim(),
+      message: formData.message.trim()
+    });
+
     const bodyText = [
-      `New Wire Enquiry — Devaa Industries (M Wire)`,
-      `Name: ${formData.name}`,
-      formData.company ? `Company: ${formData.company}` : null,
-      `Phone: ${formData.phone}`,
-      formData.email ? `Email: ${formData.email}` : null,
+      `New Wire Enquiry — Devaa Industries (M Wire) (${pdf.refId})`,
+      `Name: ${formData.name.trim()}`,
+      formData.company.trim() ? `Company: ${formData.company.trim()}` : null,
+      `Phone: ${formData.phone.trim()}`,
+      formData.email.trim() ? `Email: ${formData.email.trim()}` : null,
       `Product: ${formData.product}`,
-      formData.quantity ? `Quantity / Size: ${formData.quantity}` : null,
-      formData.message ? `Message: ${formData.message}` : null
+      formData.quantity.trim() ? `Quantity / Size: ${formData.quantity.trim()}` : null,
+      formData.message.trim() ? `Message: ${formData.message.trim()}` : null,
+      ``,
+      `Enquiry PDF (${pdf.filename}) attached.`
     ]
-      .filter(Boolean)
+      .filter((line) => line !== null)
       .join("\n");
 
     setDispatchReady({
-      mailto: `mailto:${COMPANY.email}?subject=${encodeURIComponent(`Enquiry: ${formData.product} — ${formData.name}`)}&body=${encodeURIComponent(bodyText)}`,
+      summary: bodyText,
+      pdf,
+      mailto: `mailto:${COMPANY.email}?subject=${encodeURIComponent(
+        `Enquiry ${pdf.refId}: ${formData.product} — ${formData.name.trim()}`
+      )}&body=${encodeURIComponent(bodyText)}`,
       whatsapp: SITE_CONFIG.buildWhatsAppUrl(bodyText)
     });
+
+    window.setTimeout(() => {
+      dispatchBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 60);
+  };
+
+  const handleDownloadPdfOnly = () => {
+    if (!dispatchReady) return;
+    triggerPdfDownload(dispatchReady.pdf.blob, dispatchReady.pdf.filename);
+    setPdfNotice(`Downloaded ${dispatchReady.pdf.filename}. Attach it in WhatsApp or Email.`);
+  };
+
+  const handleWhatsAppWithPdf = () => {
+    if (!dispatchReady) return;
+    const { blob, filename } = dispatchReady.pdf;
+
+    // Always download the branded PDF and open WhatsApp directly to Devaa Industries' number.
+    triggerPdfDownload(blob, filename);
+    window.open(dispatchReady.whatsapp, "_blank", "noopener,noreferrer");
+    setPdfNotice(`Downloaded ${filename} and opened WhatsApp to ${SITE_CONFIG.primaryPhone}. Attach the PDF right inside that chat.`);
   };
 
   return (
@@ -104,14 +147,16 @@ export function ContactPage() {
             </div>
 
             <form className="atp-form-card" onSubmit={handleSubmit} noValidate>
-              {/* Honeypot anti-spam field */}
+              {/* Honeypot anti-spam field (autofill-safe name) */}
               <input
                 type="text"
-                name="website"
-                value={formData.website}
-                onChange={(e) => updateField("website", e.target.value)}
+                name="devaa_hp_check"
+                value={formData.hpField}
+                onChange={(e) => updateField("hpField", e.target.value)}
                 tabIndex={-1}
-                autoComplete="off"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-1p-ignore="true"
                 className="hp-field"
                 aria-hidden="true"
               />
@@ -266,21 +311,35 @@ export function ContactPage() {
               </div>
 
               {dispatchReady && (
-                <div className="atp-dispatch-box" role="status">
-                  <p>Your enquiry is formatted and ready to send directly to Devaa Industries:</p>
+                <div ref={dispatchBoxRef} className="atp-dispatch-box" role="status">
+                  <div className="order-ready-head" style={{ marginBottom: 8 }}>
+                    <CheckCircle2 size={17} />
+                    <strong>Enquiry PDF Ready ({dispatchReady.pdf.refId})</strong>
+                  </div>
+                  <p>Send your branded enquiry PDF directly to Devaa Industries:</p>
                   <div className="atp-dispatch-actions">
-                    <a href={dispatchReady.mailto} className="atp-btn atp-btn-outline">
-                      <Mail size={14} /> OPEN IN EMAIL
-                    </a>
-                    <a
-                      href={dispatchReady.whatsapp}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
                       className="atp-btn atp-btn-blue"
+                      onClick={handleWhatsAppWithPdf}
                     >
-                      <MessageSquare size={14} /> SEND VIA WHATSAPP
+                      <MessageSquare size={14} /> WHATSAPP ({SITE_CONFIG.primaryPhone})
+                    </button>
+                    <button
+                      type="button"
+                      className="atp-btn atp-btn-outline"
+                      onClick={handleDownloadPdfOnly}
+                    >
+                      <FileDown size={14} /> DOWNLOAD PDF
+                    </button>
+                    <a href={dispatchReady.mailto} className="atp-btn atp-btn-outline">
+                      <Mail size={14} /> EMAIL
                     </a>
                   </div>
+                  <p className="cart-pdf-hint">
+                    {pdfNotice ||
+                      `Downloads your enquiry PDF and opens WhatsApp directly to ${SITE_CONFIG.primaryPhone} with your details prefilled — just attach the downloaded PDF in chat.`}
+                  </p>
                 </div>
               )}
             </form>

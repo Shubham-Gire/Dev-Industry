@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { CartProvider } from "./context/CartContext";
 import { CartDrawer } from "./components/CartDrawer";
+import { EnquiryPopup } from "./components/EnquiryPopup";
 import { FloatingWhatsApp } from "./components/FloatingWhatsApp";
 import { NavbarHUD } from "./components/NavbarHUD";
 import { Footer } from "./components/Footer";
@@ -123,6 +124,7 @@ export default function App() {
           </main>
           <Footer />
           <CartDrawer />
+          <EnquiryPopup />
           <FloatingWhatsApp />
         </div>
       </BrowserRouter>

@@ -34,54 +34,54 @@ const STAGES: StageInfo[] = [
     id: "step-02",
     title: "SLM Wire Drawing",
     shortTag: "6 Lines",
-    meta: "6 SLM Drawing Lines · 6 mm to 1.3 mm",
-    desc: "Raw rod is drawn sequentially through precision carbide drawing dies and capstans across six SLM lines, progressively refining wire diameter with controlled surface smoothness."
+    meta: "6 SLM Lines · Dry-Soap Die Boxes & Vertical Capstans",
+    desc: "On a straight-line drawing machine, wire passes sequentially through tungsten-carbide die boxes, wrapping around upright water-cooled capstans and dancer arms to reduce from 6 mm down to 1.3 mm."
   },
   {
     num: "03",
     id: "step-03",
     title: "Bell-Type Annealing",
     shortTag: "2 Furnaces",
-    meta: "2 Bell-Type Annealing Furnaces",
-    desc: "Drawn steel undergoes controlled thermal treatment in bell-type annealing furnaces to relieve internal stress and achieve uniform ductility for high-speed box stitching."
+    meta: "Hearth Base · Inner Retort · Heated Bell Hood",
+    desc: "Drawn coils stack stationary inside a sealed protective retort on a furnace hearth. The outer heated bell hood lowers cleanly over them to relieve work-hardening stress and restore ductility."
   },
   {
     num: "04",
     id: "step-04",
     title: "Hot-Dip Galvanizing",
     shortTag: "100 ft Plant",
-    meta: "Twin 100 ft Continuous Galvanizing Plants",
-    desc: "Continuous zinc coating through twin 100 ft hot-dip galvanizing plants bonds a corrosion-resistant silver metallic layer using trusted zinc metal and plating chemicals."
+    meta: "Sinker Roller · Molten Zinc Kettle · Wipe Tower",
+    desc: "Parallel strands pass over an entry guide roller, dip beneath a submerged sinker roller inside the molten zinc bath, and exit vertically through wiping pads to lock in uniform silver rust protection."
   },
   {
     num: "05",
     id: "step-05",
-    title: "Precision Wire Flattening",
+    title: "Tandem Wire Flattening",
     shortTag: "4 Mills",
-    meta: "4 In-House Flattening Mills",
-    desc: "Upper and lower mirrored flattening rollers compress round coated wire into a uniform rectangular flat profile engineered for clean feeding and tight flap clinching."
+    meta: "Straightener · Dual Rolling Stands · Vertical Edgers",
+    desc: "Round galvanized wire straightens, enters Stand 1 horizontal rolls, passes twin vertical side-edgers to keep edges straight and parallel, and finishes through Stand 2 as a mirror-bright flat ribbon."
   },
   {
     num: "06",
     id: "step-06",
     title: "Electronic Re-Coiling & Lab",
     shortTag: "Net Weight",
-    meta: "Electronic Weight Check · Testing Lab",
-    desc: "Finished flat wire is precision-wound while each coil’s weight is maintained electronically for accurate net weight, backed by in-house laboratory inspection."
+    meta: "Traverse Winder · Load-Cell Platform · Lab Probe",
+    desc: "A traversing guide carriage layer-winds finished flat wire cleanly while each coil’s weight is maintained electronically for exact net weight, verified by in-house laboratory inspection."
   },
   {
     num: "07",
     id: "step-07",
-    title: "Finished Wire Range & Packing",
+    title: "Finished Wire & Packing",
     shortTag: "Moisture-Proof",
     meta: "100 gsm Poly · Poly Paper · 3-Layer / Carton",
-    desc: "Copper-cladded (CCMS), brass-plated (NTBC), and hot-dip galvanized (HDGI) coils are sealed with a 100 gsm poly bag, poly coated paper, and outer three-layer poly bag or carton box."
+    desc: "CCMS copper-cladded, NTBC brass-plated, and HDGI galvanized flat coils are strapped and sealed inside a 100 gsm poly bag, poly coated paper wrap, and outer three-layer poly bag or corrugated carton."
   }
 ];
 
 const PARTICLE_COUNT = 12000;
-const DUST_COUNT = 750;
-const SPARK_COUNT = 900;
+const DUST_COUNT = 700;
+const VAPOR_COUNT = 260;
 
 export function WireProcessFilm() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -115,11 +115,11 @@ export function WireProcessFilm() {
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.setClearColor(0x17191c, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
+    renderer.toneMappingExposure = 0.96;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x17191c, 12, 30);
+    scene.fog = new THREE.Fog(0x17191c, 13, 32);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -133,14 +133,14 @@ export function WireProcessFilm() {
       0.1,
       60
     );
-    camera.position.set(0, 0.45, 9.2);
+    camera.position.set(0, 0.5, 9.4);
 
     const composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight)),
-      0.34,
-      0.5,
+      0.32,
+      0.48,
       0.92
     );
     const outputPass = new OutputPass();
@@ -148,7 +148,7 @@ export function WireProcessFilm() {
     composer.addPass(bloomPass);
     composer.addPass(outputPass);
 
-    // Shift frustum slightly right & down so the 3D scene sits centered in the right 55% column
+    // Frame the 3D scene cleanly inside the right 55% column beside the stage text
     const applyViewOffset = () => {
       const w = Math.max(1, host.clientWidth);
       const h = Math.max(1, host.clientHeight);
@@ -161,29 +161,26 @@ export function WireProcessFilm() {
     };
     applyViewOffset();
 
-    // Lighting — dark steel enclosure + brand electric-blue rim + ember red furnace glow
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+    // Lighting — dark steel enclosure + brand electric-blue rim + ember red furnace light
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
     keyLight.position.set(5, 7, 8);
     scene.add(keyLight);
 
-    const fillLight = new THREE.HemisphereLight(0xdbeafe, 0x1e242b, 0.65);
+    const fillLight = new THREE.HemisphereLight(0xdbeafe, 0x1e242b, 0.68);
     scene.add(fillLight);
 
-    const rimBlue = new THREE.PointLight(0x008cc2, 20, 22);
+    const rimBlue = new THREE.PointLight(0x008cc2, 22, 24);
     rimBlue.position.set(-4.5, 2.5, 5);
     scene.add(rimBlue);
 
     const accentRed = new THREE.PointLight(0xd42427, 0, 14);
-    accentRed.position.set(0, 0.6, 2.6);
+    accentRed.position.set(0, 0.3, 2.4);
     scene.add(accentRed);
-
-    const sparkLight = new THREE.PointLight(0xff6b35, 0, 10);
-    scene.add(sparkLight);
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    // Track unique geometries & materials for leak-free disposal (React StrictMode safe)
+    // Unique resource tracking for leak-free disposal (React StrictMode safe)
     const geometries: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
@@ -197,11 +194,11 @@ export function WireProcessFilm() {
 
     // Subtle dark architectural floor grid for spatial grounding
     const floorGrid = new THREE.GridHelper(22, 22, 0x008cc2, 0x262d36);
-    floorGrid.position.y = -2.2;
+    floorGrid.position.y = -2.05;
     const gridMats = Array.isArray(floorGrid.material) ? floorGrid.material : [floorGrid.material];
     gridMats.forEach((gm) => {
       gm.transparent = true;
-      gm.opacity = 0.22;
+      gm.opacity = 0.2;
       trackMat(gm);
     });
     trackGeo(floorGrid.geometry);
@@ -212,18 +209,32 @@ export function WireProcessFilm() {
     // ------------------------------------------------------------------
     const matRawRod = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x3b424c,
+        color: 0x3f4650,
         metalness: 0.78,
-        roughness: 0.56,
+        roughness: 0.56
+      })
+    );
+    const matMidSteel = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x8e98a4,
+        metalness: 0.88,
+        roughness: 0.36
+      })
+    );
+    const matAnnealGlow = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x5c2b24,
         emissive: 0xd42427,
-        emissiveIntensity: 0
+        emissiveIntensity: 1.25,
+        metalness: 0.6,
+        roughness: 0.45
       })
     );
     const matGalv = trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xd1d7dd,
+        color: 0xd3dae0,
         metalness: 0.96,
-        roughness: 0.16,
+        roughness: 0.15,
         clearcoat: 0.5,
         clearcoatRoughness: 0.12
       })
@@ -244,57 +255,81 @@ export function WireProcessFilm() {
         clearcoat: 0.45
       })
     );
+    const matStrapCopper = trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xd8936d, metalness: 0.9, roughness: 0.22 })
+    );
+    const matStrapBrass = trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xe4c777, metalness: 0.9, roughness: 0.22 })
+    );
+    const matStrapGalv = trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xedf2f7, metalness: 0.92, roughness: 0.18 })
+    );
     const matMachine = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x252c35,
-        metalness: 0.85,
-        roughness: 0.36
+        color: 0x262d36,
+        metalness: 0.84,
+        roughness: 0.38
+      })
+    );
+    const matMachineLight = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3b4552,
+        metalness: 0.82,
+        roughness: 0.32
       })
     );
     const matChrome = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
+        color: 0xe5eaf0,
         metalness: 0.98,
-        roughness: 0.1
+        roughness: 0.09
+      })
+    );
+    const matRetort = trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0x6b7785,
+        metalness: 0.65,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide
       })
     );
     const matFurnaceShell = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x301718,
-        emissive: 0xd42427,
-        emissiveIntensity: 0.42,
-        metalness: 0.5,
-        roughness: 0.5,
+        color: 0x2d181a,
+        metalness: 0.72,
+        roughness: 0.45,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.38,
         side: THREE.DoubleSide
       })
     );
     const matFurnaceCoil = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xff5a3d,
+        color: 0xff623b,
         emissive: 0xd42427,
-        emissiveIntensity: 2.6,
-        metalness: 0.25,
+        emissiveIntensity: 2.5,
+        metalness: 0.2,
         roughness: 0.35
       })
     );
     const matBathGlow = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x008cc2,
+        color: 0x7ecae6,
         emissive: 0x008cc2,
-        emissiveIntensity: 1.65,
-        metalness: 0.4,
-        roughness: 0.15,
+        emissiveIntensity: 1.45,
+        metalness: 0.55,
+        roughness: 0.14,
         transparent: true,
         opacity: 0.82
       })
     );
-    const matScaleLed = trackMat(
+    const matCyanLed = trackMat(
       new THREE.MeshStandardMaterial({
         color: 0x4dbbe6,
         emissive: 0x008cc2,
-        emissiveIntensity: 2.0,
+        emissiveIntensity: 2.1,
         roughness: 0.2
       })
     );
@@ -302,14 +337,24 @@ export function WireProcessFilm() {
       new THREE.MeshStandardMaterial({
         color: 0xd42427,
         emissive: 0xd42427,
-        emissiveIntensity: 2.0,
+        emissiveIntensity: 2.2,
         roughness: 0.1,
         metalness: 0.15
       })
     );
+    const matPolyWrap = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x7cc8e8,
+        emissive: 0x008cc2,
+        emissiveIntensity: 0.55,
+        transparent: true,
+        opacity: 0.28,
+        wireframe: true
+      })
+    );
 
     // ------------------------------------------------------------------
-    // 3. PARTICLE CONDENSATION CLOUD (12,000 THREE.Points — Cyan & White)
+    // 3. STAGE 01 (UNTOUCHED): 12,000-PARTICLE CLOUD + 5.5 mm RAW ROD COIL
     // ------------------------------------------------------------------
     const pStart = new Float32Array(PARTICLE_COUNT * 3);
     const pTarget = new Float32Array(PARTICLE_COUNT * 3);
@@ -388,7 +433,44 @@ export function WireProcessFilm() {
     const cloudPoints = new THREE.Points(cloudGeo, cloudMat);
     rootGroup.add(cloudPoints);
 
-    // Ambient floating dust (750 particles)
+    // Helper for coil bundles
+    const makeCoilMesh = (
+      mat: THREE.Material,
+      radius: number,
+      tube: number,
+      rings: number,
+      depth: number,
+      strapMat?: THREE.Material
+    ) => {
+      const grp = new THREE.Group();
+      const geo = trackGeo(new THREE.TorusGeometry(radius, tube, 12, 56));
+      for (let r = 0; r < rings; r++) {
+        const z = (r / (rings - 1) - 0.5) * depth;
+        const m = new THREE.Mesh(geo, mat);
+        m.position.z = z;
+        grp.add(m);
+      }
+      if (strapMat) {
+        const strapGeo = trackGeo(new THREE.TorusGeometry(depth * 0.54, 0.018, 8, 24));
+        [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].forEach((ang) => {
+          const holder = new THREE.Group();
+          holder.rotation.z = ang;
+          const st = new THREE.Mesh(strapGeo, strapMat);
+          st.position.x = radius;
+          st.rotation.x = Math.PI / 2;
+          st.scale.set(0.32, 1.0, 1.06);
+          holder.add(st);
+          grp.add(holder);
+        });
+      }
+      return grp;
+    };
+
+    // Stage 01 raw rod coil (UNTOUCHED)
+    const primaryCoil = makeCoilMesh(matRawRod, 1.38, 0.055, 16, 1.05);
+    rootGroup.add(primaryCoil);
+
+    // Ambient floating dust (subtle depth layer across dark enclosure)
     const dustPos = new Float32Array(DUST_COUNT * 3);
     for (let i = 0; i < DUST_COUNT; i++) {
       dustPos[i * 3] = (Math.random() - 0.5) * 16;
@@ -400,9 +482,9 @@ export function WireProcessFilm() {
     const dustMat = trackMat(
       new THREE.PointsMaterial({
         color: 0xaad4ec,
-        size: 0.03,
+        size: 0.028,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.24,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       })
@@ -410,230 +492,465 @@ export function WireProcessFilm() {
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     scene.add(dustPoints);
 
-    // Ring-buffered glowing circular sparks (white-hot -> amber -> brand red #d42427)
-    const sparkPos = new Float32Array(SPARK_COUNT * 3);
-    const sparkVel = new Float32Array(SPARK_COUNT * 3);
-    const sparkLife = new Float32Array(SPARK_COUNT);
-    const sparkMaxLife = new Float32Array(SPARK_COUNT);
-    const sparkNormLife = new Float32Array(SPARK_COUNT);
-    for (let i = 0; i < SPARK_COUNT; i++) {
-      sparkPos[i * 3 + 1] = -999;
-      sparkLife[i] = 0;
-      sparkMaxLife[i] = 1;
-      sparkNormLife[i] = 0;
-    }
-    const sparkGeo = trackGeo(new THREE.BufferGeometry());
-    sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
-    sparkGeo.setAttribute("aLife", new THREE.BufferAttribute(sparkNormLife, 1));
-    const sparkMat = trackMat(
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        vertexShader: `
-          attribute float aLife;
-          varying float vLife;
-          void main() {
-            vLife = aLife;
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
-            gl_Position = projectionMatrix * mv;
-            gl_PointSize = mix(10.0, 26.0, aLife) / max(1.0, -mv.z);
-          }
-        `,
-        fragmentShader: `
-          varying float vLife;
-          void main() {
-            if (vLife <= 0.01) discard;
-            float d = length(gl_PointCoord - vec2(0.5));
-            if (d > 0.5) discard;
-            float core = pow(1.0 - d * 2.0, 2.2);
-            vec3 hot = vec3(1.0, 0.96, 0.88);
-            vec3 cool = vec3(0.83, 0.14, 0.15);
-            vec3 col = mix(cool, hot, vLife);
-            gl_FragColor = vec4(col * 1.4, core * vLife);
-          }
-        `
-      })
-    );
-    const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
-    rootGroup.add(sparkPoints);
-
-    let sparkCursor = 0;
-    const emitSparks = (origin: THREE.Vector3, count: number, spread = 2.6) => {
-      for (let k = 0; k < count; k++) {
-        const i = sparkCursor % SPARK_COUNT;
-        sparkCursor++;
-        sparkPos[i * 3] = origin.x + (Math.random() - 0.5) * 0.12;
-        sparkPos[i * 3 + 1] = origin.y + (Math.random() - 0.5) * 0.12;
-        sparkPos[i * 3 + 2] = origin.z + (Math.random() - 0.5) * 0.12;
-        sparkVel[i * 3] = (Math.random() - 0.35) * spread;
-        sparkVel[i * 3 + 1] = (Math.random() + 0.15) * spread * 0.85;
-        sparkVel[i * 3 + 2] = (Math.random() - 0.5) * spread;
-        const life = 0.45 + Math.random() * 0.45;
-        sparkLife[i] = life;
-        sparkMaxLife[i] = life;
-        sparkNormLife[i] = 1;
-      }
-    };
-
     // ------------------------------------------------------------------
-    // 4. PROCEDURAL 3D WIRE & MACHINERY GROUPS (ALL 7 STAGES)
+    // 4. STAGE 02 — MULTI-PASS SLM WIRE DRAWING (STATIONARY BENCH)
+    //    Dry-soap die boxes + Upright vertical capstan drums + Wire wraps
+    //    NO rotating raw coil, NO tumbling cylinders
     // ------------------------------------------------------------------
-    const makeCoilMesh = (
-      mat: THREE.Material,
-      radius: number,
-      tube: number,
-      rings: number,
-      depth: number
-    ) => {
-      const grp = new THREE.Group();
-      const geo = trackGeo(new THREE.TorusGeometry(radius, tube, 12, 60));
-      for (let r = 0; r < rings; r++) {
-        const z = (r / (rings - 1) - 0.5) * depth;
-        const m = new THREE.Mesh(geo, mat);
-        m.position.z = z;
-        grp.add(m);
-      }
-      return grp;
-    };
-
-    // Main central morphing coil (Stage 01 raw -> Stage 03 glowing -> Stage 06 galvanized)
-    const primaryCoil = makeCoilMesh(matRawRod, 1.38, 0.055, 16, 1.05);
-    const primaryCoilMeshes: THREE.Mesh[] = [];
-    primaryCoil.traverse((child) => {
-      if (child instanceof THREE.Mesh) primaryCoilMeshes.push(child);
-    });
-    let coilIsGalv = false;
-    rootGroup.add(primaryCoil);
-
-    // Stage 02: SLM Wire Drawing dies + capstans + moving wire beads
     const drawGroup = new THREE.Group();
-    const capGeo = trackGeo(new THREE.CylinderGeometry(0.46, 0.46, 0.62, 32));
-    const dieGeo = trackGeo(new THREE.CylinderGeometry(0.28, 0.22, 0.26, 24).rotateZ(Math.PI / 2));
-    const capstans: THREE.Mesh[] = [];
-    [-1.4, 0, 1.4].forEach((x, idx) => {
-      const cap = new THREE.Mesh(capGeo, matMachine);
-      cap.position.set(x, idx % 2 === 0 ? -0.56 : 0.56, 0);
-      cap.rotation.x = Math.PI / 2;
-      drawGroup.add(cap);
-      capstans.push(cap);
+    const slmBed = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.3, 0.28, 2.0)), matMachine);
+    slmBed.position.y = -1.24;
+    drawGroup.add(slmBed);
 
-      const die = new THREE.Mesh(dieGeo, matChrome);
-      die.position.set(x + 0.7, 0, 0);
-      drawGroup.add(die);
+    // Front accent rail on SLM bed
+    const slmRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.3, 0.05, 0.05)), matCyanLed);
+    slmRail.position.set(0, -1.16, 1.0);
+    drawGroup.add(slmRail);
+
+    const capstanPositions = [-1.6, 0.15, 1.9];
+    const capBodyGeo = trackGeo(new THREE.CylinderGeometry(0.42, 0.42, 1.08, 32));
+    const capLipGeo = trackGeo(new THREE.CylinderGeometry(0.49, 0.49, 0.08, 32));
+    const wrapRingGeo = trackGeo(new THREE.TorusGeometry(0.44, 0.024, 8, 40).rotateX(Math.PI / 2));
+    const dieBoxGeo = trackGeo(new THREE.BoxGeometry(0.46, 0.48, 0.62));
+    const dieNibGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.16, 0.24, 20).rotateZ(Math.PI / 2));
+    const armGeo = trackGeo(new THREE.BoxGeometry(0.08, 0.54, 0.08));
+    const dancerGeo = trackGeo(new THREE.CylinderGeometry(0.13, 0.13, 0.09, 20).rotateX(Math.PI / 2));
+
+    capstanPositions.forEach((cx, idx) => {
+      // Upright vertical capstan block (aligned strictly on Y-axis)
+      const drum = new THREE.Mesh(capBodyGeo, matMachineLight);
+      drum.position.set(cx, -0.56, 0);
+      drawGroup.add(drum);
+
+      const botLip = new THREE.Mesh(capLipGeo, matMachine);
+      botLip.position.set(cx, -1.06, 0);
+      drawGroup.add(botLip);
+
+      const topLip = new THREE.Mesh(capLipGeo, matChrome);
+      topLip.position.set(cx, -0.02, 0);
+      drawGroup.add(topLip);
+
+      // 4 crisp stationary wire wraps around each vertical capstan drum
+      const wrapMat = idx === 0 ? matRawRod : idx === 1 ? matMidSteel : matGalv;
+      for (let w = 0; w < 4; w++) {
+        const ring = new THREE.Mesh(wrapRingGeo, wrapMat);
+        ring.position.set(cx, -0.82 + w * 0.16, 0);
+        drawGroup.add(ring);
+      }
+
+      // Rectangular dry-soap die box upstream of each capstan
+      const dx = cx - 0.86;
+      const box = new THREE.Mesh(dieBoxGeo, matMachineLight);
+      box.position.set(dx, -0.46, 0.26);
+      drawGroup.add(box);
+
+      const nib = new THREE.Mesh(dieNibGeo, matChrome);
+      nib.position.set(dx + 0.28, -0.46, 0.26);
+      drawGroup.add(nib);
+
+      // Dancer tension pulley arm between blocks
+      if (idx < 2) {
+        const ax = cx + 0.56;
+        const arm = new THREE.Mesh(armGeo, matMachineLight);
+        arm.position.set(ax, -0.78, 0.44);
+        drawGroup.add(arm);
+        const pulley = new THREE.Mesh(dancerGeo, matChrome);
+        pulley.position.set(ax, -0.48, 0.46);
+        drawGroup.add(pulley);
+      }
     });
-    const drawnStrand = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.055, 0.028, 5.4, 16).rotateZ(Math.PI / 2)),
+
+    // Progressive stepped round wire (thick dark left -> medium -> thin bright right)
+    const drawSeg1 = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.055, 0.055, 1.45, 14).rotateZ(Math.PI / 2)),
+      matRawRod
+    );
+    drawSeg1.position.set(-2.95, -0.46, 0.26);
+    const drawSeg2 = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.042, 0.042, 1.75, 14).rotateZ(Math.PI / 2)),
+      matMidSteel
+    );
+    drawSeg2.position.set(-1.35, -0.46, 0.26);
+    const drawSeg3 = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.032, 0.032, 1.75, 14).rotateZ(Math.PI / 2)),
+      matGalv
+    );
+    drawSeg3.position.set(0.4, -0.46, 0.26);
+    const drawSeg4 = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.025, 0.025, 1.45, 14).rotateZ(Math.PI / 2)),
       matChrome
     );
-    drawGroup.add(drawnStrand);
+    drawSeg4.position.set(2.45, -0.46, 0.26);
+    drawGroup.add(drawSeg1, drawSeg2, drawSeg3, drawSeg4);
+
+    // Subtle glowing flow pulses showing wire pulling left -> right (no tumbling!)
     const drawFlowBeads: THREE.Mesh[] = [];
-    const beadGeo = trackGeo(new THREE.SphereGeometry(0.055, 10, 10));
+    const beadGeo = trackGeo(new THREE.SphereGeometry(0.05, 10, 10));
     for (let i = 0; i < 6; i++) {
-      const bead = new THREE.Mesh(beadGeo, matScaleLed);
+      const bead = new THREE.Mesh(beadGeo, matCyanLed);
       drawGroup.add(bead);
       drawFlowBeads.push(bead);
     }
+    drawGroup.rotation.set(0.24, -0.18, 0);
     rootGroup.add(drawGroup);
 
-    // Stage 03: Bell-Type Annealing glowing furnace dome + radiant rings
+    // ------------------------------------------------------------------
+    // 5. STAGE 03 — BELL-TYPE ANNEALING FURNACE (STATIONARY STACKED COILS)
+    //    Hearth base + protective retort + lowering heated bell hood
+    // ------------------------------------------------------------------
     const annealGroup = new THREE.Group();
-    const bellShell = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(1.78, 1.78, 2.0, 36, 1, true)),
+
+    // Heavy circular refractory hearth base + gas inlet pipe
+    const hearthBase = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(1.92, 2.02, 0.34, 40)),
+      matMachine
+    );
+    hearthBase.position.y = -1.48;
+    const hearthSeal = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(1.82, 0.05, 10, 48).rotateX(Math.PI / 2)),
+      matChrome
+    );
+    hearthSeal.position.y = -1.29;
+    const gasPipe = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.07, 0.07, 1.25, 16).rotateZ(Math.PI / 2)),
+      matMachineLight
+    );
+    gasPipe.position.set(-2.35, -1.46, 0);
+    annealGroup.add(hearthBase, hearthSeal, gasPipe);
+
+    // Central spindle + 3 stacked stationary coils glowing cherry-red inside
+    const spindle = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.42, 0.42, 1.85, 24)),
+      matMachineLight
+    );
+    spindle.position.y = -0.38;
+    annealGroup.add(spindle);
+
+    const stackRingGeo = trackGeo(new THREE.TorusGeometry(0.95, 0.052, 10, 48).rotateX(Math.PI / 2));
+    for (let sIdx = 0; sIdx < 12; sIdx++) {
+      const m = new THREE.Mesh(stackRingGeo, matAnnealGlow);
+      m.position.y = -1.16 + sIdx * 0.13;
+      annealGroup.add(m);
+    }
+
+    // Inner protective atmosphere retort cover
+    const retortCover = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(1.38, 1.38, 2.0, 36, 1, false)),
+      matRetort
+    );
+    retortCover.position.y = -0.28;
+    annealGroup.add(retortCover);
+
+    // Outer ribbed bell furnace hood (lowers vertically straight down onto hearth)
+    const bellHoodGroup = new THREE.Group();
+    const bellCylinder = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(1.74, 1.78, 2.15, 36, 1, true)),
       matFurnaceShell
     );
-    bellShell.rotation.x = Math.PI / 2;
-    annealGroup.add(bellShell);
-    const heaterGeo = trackGeo(new THREE.TorusGeometry(1.72, 0.042, 10, 48));
-    [-0.6, 0, 0.6].forEach((z) => {
-      const heater = new THREE.Mesh(heaterGeo, matFurnaceCoil);
-      heater.position.z = z;
-      annealGroup.add(heater);
+    bellCylinder.position.y = -0.18;
+    const bellRoof = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(1.52, 1.74, 0.28, 36)),
+      matMachine
+    );
+    bellRoof.position.y = 1.02;
+    bellHoodGroup.add(bellCylinder, bellRoof);
+
+    // 3 glowing internal radiant heater coils
+    const heaterGeo = trackGeo(new THREE.TorusGeometry(1.62, 0.042, 10, 48).rotateX(Math.PI / 2));
+    [-0.78, -0.16, 0.46].forEach((hy) => {
+      const hc = new THREE.Mesh(heaterGeo, matFurnaceCoil);
+      hc.position.y = hy;
+      bellHoodGroup.add(hc);
     });
+
+    // Top crane-lifting lugs
+    const lugGeo = trackGeo(new THREE.TorusGeometry(0.18, 0.04, 8, 20));
+    [-0.72, 0.72].forEach((lx) => {
+      const lug = new THREE.Mesh(lugGeo, matChrome);
+      lug.position.set(lx, 1.24, 0);
+      bellHoodGroup.add(lug);
+    });
+
+    annealGroup.add(bellHoodGroup);
+    annealGroup.rotation.set(0.18, -0.24, 0);
     rootGroup.add(annealGroup);
 
-    // Stage 04: 100 ft Hot-Dip Galvanizing zinc bath + entry/exit guide rollers
+    // ------------------------------------------------------------------
+    // 6. STAGE 04 — CONTINUOUS HOT-DIP GALVANIZING (TWIN 100 FT PLANTS)
+    //    Curved wire dips UNDER sinker roller into molten zinc & exits wiper
+    // ------------------------------------------------------------------
     const galvGroup = new THREE.Group();
-    const bathTrough = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.2, 0.9, 1.85)), matMachine);
-    bathTrough.position.y = -0.82;
-    galvGroup.add(bathTrough);
-    const moltenZinc = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.94, 0.14, 1.58)), matBathGlow);
-    moltenZinc.position.y = -0.34;
-    galvGroup.add(moltenZinc);
-    const guideRollerGeo = trackGeo(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 24).rotateX(Math.PI / 2));
-    const galvRollers: THREE.Mesh[] = [];
-    [-2.05, 0, 2.05].forEach((x, idx) => {
-      const gr = new THREE.Mesh(guideRollerGeo, matChrome);
-      gr.position.set(x, idx === 1 ? -0.18 : 0.26, 0);
-      galvGroup.add(gr);
-      galvRollers.push(gr);
+
+    const kettleTank = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.6, 0.96, 2.1)), matMachine);
+    kettleTank.position.y = -0.92;
+    galvGroup.add(kettleTank);
+
+    // Structural side ribs on kettle tank
+    const ribGeo = trackGeo(new THREE.BoxGeometry(0.14, 1.02, 2.24));
+    [-2.0, -0.68, 0.68, 2.0].forEach((rx) => {
+      const rib = new THREE.Mesh(ribGeo, matMachineLight);
+      rib.position.set(rx, -0.92, 0);
+      galvGroup.add(rib);
     });
-    const galvWire = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.042, 0.042, 5.6, 16).rotateZ(Math.PI / 2)),
-      matGalv
+
+    const moltenZinc = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.28, 0.14, 1.8)), matBathGlow);
+    moltenZinc.position.y = -0.4;
+    galvGroup.add(moltenZinc);
+
+    // Entry guide roller (left), Submerged sinker roller (center), Exit guide roller (right)
+    const galvRollerGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.24, 1.5, 24).rotateX(Math.PI / 2));
+    const entryRoller = new THREE.Mesh(galvRollerGeo, matChrome);
+    entryRoller.position.set(-2.35, 0.42, 0);
+    const sinkerRoller = new THREE.Mesh(galvRollerGeo, matMachineLight);
+    sinkerRoller.position.set(0, -0.64, 0);
+    const exitRoller = new THREE.Mesh(galvRollerGeo, matChrome);
+    exitRoller.position.set(2.35, 0.72, 0);
+    const galvRollers = [entryRoller, sinkerRoller, exitRoller];
+    galvGroup.add(entryRoller, sinkerRoller, exitRoller);
+
+    // Vertical wipe-pad / nitrogen gas-knife tower right above bath exit
+    const wipePostGeo = trackGeo(new THREE.BoxGeometry(0.16, 1.45, 0.16));
+    [-0.9, 0.9].forEach((wz) => {
+      const wp = new THREE.Mesh(wipePostGeo, matMachineLight);
+      wp.position.set(1.52, 0.28, wz);
+      galvGroup.add(wp);
+    });
+    const wipeBar = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.24, 1.98)), matCyanLed);
+    wipeBar.position.set(1.52, 0.22, 0);
+    galvGroup.add(wipeBar);
+
+    // 3 parallel curved wire strands dipping cleanly beneath the sinker roller
+    [-0.45, 0, 0.45].forEach((zOff) => {
+      // Entering half (dull annealed steel)
+      const inCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-3.3, 0.56, zOff),
+        new THREE.Vector3(-2.35, 0.62, zOff),
+        new THREE.Vector3(-1.15, -0.58, zOff),
+        new THREE.Vector3(0.0, -0.82, zOff)
+      ]);
+      const inWire = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(inCurve, 28, 0.032, 8, false)), matMidSteel);
+      galvGroup.add(inWire);
+
+      // Exiting half (bright silver galvanized zinc-coated wire)
+      const outCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.0, -0.82, zOff),
+        new THREE.Vector3(1.15, -0.56, zOff),
+        new THREE.Vector3(1.52, 0.22, zOff),
+        new THREE.Vector3(2.35, 0.92, zOff),
+        new THREE.Vector3(3.3, 0.92, zOff)
+      ]);
+      const outWire = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(outCurve, 28, 0.032, 8, false)), matGalv);
+      galvGroup.add(outWire);
+    });
+
+    // Subtle rising vapor shimmer from molten zinc bath (no sparks)
+    const vaporPos = new Float32Array(VAPOR_COUNT * 3);
+    for (let i = 0; i < VAPOR_COUNT; i++) {
+      vaporPos[i * 3] = (Math.random() - 0.5) * 4.8;
+      vaporPos[i * 3 + 1] = -0.3 + Math.random() * 1.8;
+      vaporPos[i * 3 + 2] = (Math.random() - 0.5) * 1.4;
+    }
+    const vaporGeo = trackGeo(new THREE.BufferGeometry());
+    vaporGeo.setAttribute("position", new THREE.BufferAttribute(vaporPos, 3));
+    const vaporMat = trackMat(
+      new THREE.PointsMaterial({
+        color: 0xbfe8f7,
+        size: 0.06,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
     );
-    galvWire.position.y = -0.02;
-    galvGroup.add(galvWire);
+    const vaporPoints = new THREE.Points(vaporGeo, vaporMat);
+    galvGroup.add(vaporPoints);
+    galvGroup.rotation.set(0.18, -0.18, 0);
     rootGroup.add(galvGroup);
 
-    // Stage 05: Precision Flattening Mill housing + mirrored chrome rollers + round-to-flat transition
+    // ------------------------------------------------------------------
+    // 7. STAGE 05 — TANDEM PRECISION WIRE FLATTENING MILL
+    //    Straightener -> Stand 1 -> Vertical Edger Rolls -> Stand 2
+    //    True Round -> Semi-Flat -> Rectangular Flat Ribbon
+    // ------------------------------------------------------------------
     const flatGroup = new THREE.Group();
-    const rollerGeo = trackGeo(new THREE.CylinderGeometry(0.68, 0.68, 1.32, 36).rotateX(Math.PI / 2));
-    const topRoller = new THREE.Mesh(rollerGeo, matChrome);
-    topRoller.position.y = 0.72;
-    const botRoller = new THREE.Mesh(rollerGeo, matChrome);
-    botRoller.position.y = -0.72;
-    const housingGeo = trackGeo(new THREE.BoxGeometry(0.32, 2.8, 1.55));
-    const leftPost = new THREE.Mesh(housingGeo, matMachine);
-    leftPost.position.set(-0.88, 0, 0);
-    const rightPost = new THREE.Mesh(housingGeo, matMachine);
-    rightPost.position.set(0.88, 0, 0);
-    // Entering round wire (left) and exiting flat rectangular ribbon (right)
+
+    const millBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.2, 0.26, 2.0)), matMachine);
+    millBase.position.y = -1.32;
+    flatGroup.add(millBase);
+
+    // Entry 3-roller wire straightener (left)
+    const strRollerGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.34, 20).rotateX(Math.PI / 2));
+    const strRollers: THREE.Mesh[] = [];
+    [
+      [-2.48, 0.16],
+      [-2.2, -0.16],
+      [-1.92, 0.16]
+    ].forEach(([sx, sy]) => {
+      const sr = new THREE.Mesh(strRollerGeo, matChrome);
+      sr.position.set(sx, sy, 0);
+      flatGroup.add(sr);
+      strRollers.push(sr);
+    });
+
+    // Helper for 2-high horizontal rolling stand
+    const standTopRolls: THREE.Mesh[] = [];
+    const standBotRolls: THREE.Mesh[] = [];
+    const workRollGeo = trackGeo(new THREE.CylinderGeometry(0.46, 0.46, 1.04, 32).rotateX(Math.PI / 2));
+    const framePillarGeo = trackGeo(new THREE.BoxGeometry(0.32, 2.24, 0.24));
+    const capBeamGeo = trackGeo(new THREE.BoxGeometry(0.42, 0.26, 1.48));
+    const screwGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.08, 0.56, 16));
+
+    [-1.08, 1.08].forEach((sx) => {
+      [-0.62, 0.62].forEach((sz) => {
+        const pillar = new THREE.Mesh(framePillarGeo, matMachineLight);
+        pillar.position.set(sx, -0.1, sz);
+        flatGroup.add(pillar);
+      });
+      const beam = new THREE.Mesh(capBeamGeo, matMachine);
+      beam.position.set(sx, 1.08, 0);
+      flatGroup.add(beam);
+
+      [-0.36, 0.36].forEach((sz) => {
+        const screw = new THREE.Mesh(screwGeo, matChrome);
+        screw.position.set(sx, 1.44, sz);
+        flatGroup.add(screw);
+      });
+
+      const topR = new THREE.Mesh(workRollGeo, matChrome);
+      topR.position.set(sx, 0.49, 0);
+      const botR = new THREE.Mesh(workRollGeo, matChrome);
+      botR.position.set(sx, -0.49, 0);
+      flatGroup.add(topR, botR);
+      standTopRolls.push(topR);
+      standBotRolls.push(botR);
+    });
+
+    // Center Vertical Edger Rolls (upright along Y-axis to prevent dog-bone edges)
+    const edgerGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.32, 0.72, 28));
+    const edgerFront = new THREE.Mesh(edgerGeo, matChrome);
+    edgerFront.position.set(0, 0, 0.44);
+    const edgerBack = new THREE.Mesh(edgerGeo, matChrome);
+    edgerBack.position.set(0, 0, -0.44);
+    const edgerCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.46, 0.14, 1.24)), matCyanLed);
+    edgerCap.position.set(0, 0.44, 0);
+    flatGroup.add(edgerFront, edgerBack, edgerCap);
+
+    // Progressive Round -> Semi-Flat -> Wide Flat Rectangular Ribbon
     const roundIn = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.055, 0.055, 2.7, 14).rotateZ(Math.PI / 2)),
+      trackGeo(new THREE.CylinderGeometry(0.068, 0.068, 2.05, 16).rotateZ(Math.PI / 2)),
       matGalv
     );
-    roundIn.position.x = -1.35;
-    const flatOut = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.7, 0.036, 0.26)), matGalv);
-    flatOut.position.x = 1.35;
-    flatGroup.add(topRoller, botRoller, leftPost, rightPost, roundIn, flatOut);
+    roundIn.position.x = -2.08;
+
+    const midBand = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.16, 0.062, 0.18)), matGalv);
+    midBand.position.x = 0;
+
+    const flatOut = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.25, 0.036, 0.3)), matChrome);
+    flatOut.position.x = 2.18;
+
+    flatGroup.add(roundIn, midBand, flatOut);
+    flatGroup.rotation.set(0.22, -0.22, 0);
     rootGroup.add(flatGroup);
 
-    // Stage 06: Electronic Net-Weight Platform + Scanning Ruby Inspection Probe
+    // ------------------------------------------------------------------
+    // 8. STAGE 06 — ELECTRONIC RE-COILING & IN-HOUSE TESTING LAB
+    //    Traversing layer winder + Load-cell scale platform + Ruby probe
+    // ------------------------------------------------------------------
+    const qcGroup = new THREE.Group();
+
+    // Electronic net-weight platform scale directly underneath coil
+    const scaleBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.8, 0.24, 2.1)), matMachine);
+    scaleBase.position.y = -1.68;
+    const scaleStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.6, 0.06, 0.06)), matCyanLed);
+    scaleStrip.position.set(0, -1.66, 1.06);
+    qcGroup.add(scaleBase, scaleStrip);
+
+    // Side drive pedestal supporting horizontal winding shaft
+    const pedestal = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 1.68, 0.85)), matMachineLight);
+    pedestal.position.set(-1.35, -0.78, 0);
+    const axle = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 2.1, 20).rotateZ(Math.PI / 2)),
+      matChrome
+    );
+    axle.position.set(-0.35, -0.22, 0);
+    qcGroup.add(pedestal, axle);
+
+    // Horizontal precision-wound flat silver coil on flanged spool
+    const qcCoil = new THREE.Group();
+    qcCoil.position.set(0.05, -0.22, 0);
+    const flangeGeo = trackGeo(new THREE.CylinderGeometry(1.12, 1.12, 0.08, 40).rotateZ(Math.PI / 2));
+    const fLeft = new THREE.Mesh(flangeGeo, matMachine);
+    fLeft.position.x = -0.68;
+    const fRight = new THREE.Mesh(flangeGeo, matMachine);
+    fRight.position.x = 0.68;
+    qcCoil.add(fLeft, fRight);
+    const spoolRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.042, 10, 48).rotateY(Math.PI / 2));
+    for (let r = 0; r < 14; r++) {
+      const m = new THREE.Mesh(spoolRingGeo, matGalv);
+      m.position.x = -0.58 + (r / 13) * 1.16;
+      qcCoil.add(m);
+    }
+    qcGroup.add(qcCoil);
+
+    // Front lead-screw & sliding traversing wire-guide carriage
+    const leadScrew = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.045, 0.045, 2.0, 14).rotateZ(Math.PI / 2)),
+      matChrome
+    );
+    leadScrew.position.set(0.05, -0.55, 1.02);
+    const traverseGuide = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.34, 0.24)), matCyanLed);
+    traverseGuide.position.set(0.05, -0.45, 1.02);
+    qcGroup.add(leadScrew, traverseGuide);
+
+    // Overhead vertical CMM ruby-tip inspection probe
     const probeGroup = new THREE.Group();
-    const probeShaft = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.032, 0.032, 1.75, 16)), matChrome);
-    probeShaft.position.y = 1.95;
-    const probeHolder = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.12, 0.65, 20)), matMachine);
-    probeHolder.position.y = 2.95;
+    const probeShaft = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.032, 0.032, 1.65, 16)), matChrome);
+    probeShaft.position.y = 1.9;
+    const probeHolder = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.12, 0.62, 20)), matMachine);
+    probeHolder.position.y = 2.86;
     const probeTip = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.11, 20, 20)), matRuby);
     probeTip.position.y = 1.05;
     probeGroup.add(probeShaft, probeHolder, probeTip);
-    rootGroup.add(probeGroup);
+    qcGroup.add(probeGroup);
 
-    const scaleGroup = new THREE.Group();
-    const scaleBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.5, 0.22, 1.85)), matMachine);
-    scaleBase.position.y = -1.78;
-    const scaleStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.4, 0.06, 0.06)), matScaleLed);
-    scaleStrip.position.set(0, -1.76, 0.94);
-    scaleGroup.add(scaleBase, scaleStrip);
-    rootGroup.add(scaleGroup);
+    qcGroup.rotation.set(0.14, -0.22, 0);
+    rootGroup.add(qcGroup);
 
-    // Stage 07: Finished Trio (Copper, Brass, Silver coils)
+    // ------------------------------------------------------------------
+    // 9. STAGE 07 — FINISHED WIRE TRIO & 100 GSM MOISTURE-PROOF PACKING
+    // ------------------------------------------------------------------
     const trioGroup = new THREE.Group();
-    const trioCopper = makeCoilMesh(matCopper, 0.92, 0.042, 14, 0.72);
-    trioCopper.position.set(-1.95, 0, -0.35);
-    trioCopper.rotation.set(0.18, 0.45, 0);
-    const trioBrass = makeCoilMesh(matBrass, 0.96, 0.042, 14, 0.72);
-    trioBrass.position.set(0, 0.12, 0.22);
-    trioBrass.rotation.set(0.16, -0.25, 0);
-    const trioGalv = makeCoilMesh(matGalv, 0.92, 0.042, 14, 0.72);
-    trioGalv.position.set(1.95, 0, -0.35);
-    trioGalv.rotation.set(0.18, -0.5, 0);
-    trioGroup.add(trioCopper, trioBrass, trioGalv);
+
+    const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.1, 0.22, 2.35)), matMachine);
+    plinth.position.y = -1.32;
+    const plinthEdge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.1, 0.04, 0.04)), matCyanLed);
+    plinthEdge.position.set(0, -1.23, 1.18);
+    trioGroup.add(plinth, plinthEdge);
+
+    const trioCopper = makeCoilMesh(matCopper, 0.9, 0.042, 14, 0.72, matStrapCopper);
+    trioCopper.position.set(-1.95, -0.05, -0.25);
+    trioCopper.rotation.set(0.18, 0.42, 0);
+
+    const trioBrass = makeCoilMesh(matBrass, 0.95, 0.044, 14, 0.74, matStrapBrass);
+    trioBrass.position.set(0, 0.06, 0.26);
+    trioBrass.rotation.set(0.16, -0.24, 0);
+
+    const trioGalv = makeCoilMesh(matGalv, 0.9, 0.042, 14, 0.72, matStrapGalv);
+    trioGalv.position.set(1.95, -0.05, -0.25);
+    trioGalv.rotation.set(0.18, -0.46, 0);
+
+    // Subtle translucent wireframe sleeve symbolizing 100 gsm poly bag barrier
+    const polySleeve = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(1.12, 0.24, 10, 44)),
+      matPolyWrap
+    );
+    polySleeve.position.set(0, 0.06, 0.26);
+
+    trioGroup.add(trioCopper, trioBrass, trioGalv, polySleeve);
     rootGroup.add(trioGroup);
 
     // ------------------------------------------------------------------
-    // 5. SCROLL-DRIVEN CHOREOGRAPHY (GSAP ScrollTrigger 700vw PIN)
+    // 10. SCROLL-DRIVEN CHOREOGRAPHY (GSAP ScrollTrigger 700vw PIN)
     // ------------------------------------------------------------------
     const stateObj = { progress: 0, form: 0 };
 
@@ -693,7 +1010,7 @@ export function WireProcessFilm() {
     };
 
     // ------------------------------------------------------------------
-    // 6. MAIN RENDER LOOP
+    // 11. MAIN RENDER LOOP
     // ------------------------------------------------------------------
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -704,15 +1021,15 @@ export function WireProcessFilm() {
       const t = clock.elapsedTime;
       const p = stateObj.progress;
 
-      const w1 = windowWeight(p, 0 / 6, 0.17);
-      const w2 = windowWeight(p, 1 / 6, 0.17);
-      const w3 = windowWeight(p, 2 / 6, 0.17);
-      const w4 = windowWeight(p, 3 / 6, 0.17);
-      const w5 = windowWeight(p, 4 / 6, 0.17);
-      const w6 = windowWeight(p, 5 / 6, 0.17);
-      const w7 = windowWeight(p, 6 / 6, 0.18);
+      const w1 = windowWeight(p, 0 / 6, 0.12);
+      const w2 = windowWeight(p, 1 / 6, 0.15);
+      const w3 = windowWeight(p, 2 / 6, 0.15);
+      const w4 = windowWeight(p, 3 / 6, 0.15);
+      const w5 = windowWeight(p, 4 / 6, 0.15);
+      const w6 = windowWeight(p, 5 / 6, 0.15);
+      const w7 = windowWeight(p, 6 / 6, 0.17);
 
-      // Particle condensation cloud dominates entry -> dissolves as solid coil emerges
+      // STAGE 01 (UNTOUCHED): particle condensation -> raw 5.5 mm rod coil
       const entryForm = Math.max(stateObj.form, p > 0.01 ? 1 : 0);
       cloudUniforms.uTime.value = t;
       cloudUniforms.uForm.value = entryForm;
@@ -721,121 +1038,90 @@ export function WireProcessFilm() {
       cloudPoints.visible = cloudUniforms.uAlpha.value > 0.02;
       cloudPoints.rotation.y = t * 0.15;
 
-      // Primary coil visibility & one-time material swap (raw dark -> heated -> galvanized silver)
-      const coilW = Math.max(w1 * Math.max(0.28, entryForm), w3, w6);
+      const coilW = w2 > 0.05 ? 0 : w1 * Math.max(0.28, entryForm);
       primaryCoil.visible = coilW > 0.02;
       primaryCoil.scale.setScalar(0.85 + coilW * 0.15);
       primaryCoil.rotation.y = t * 0.32 + p * 3.0;
       primaryCoil.rotation.x = 0.2 + Math.sin(t * 0.5) * 0.08;
 
-      const wantGalv = w6 > 0.35;
-      if (wantGalv !== coilIsGalv) {
-        coilIsGalv = wantGalv;
-        const nextMat = wantGalv ? matGalv : matRawRod;
-        for (let i = 0; i < primaryCoilMeshes.length; i++) {
-          primaryCoilMeshes[i].material = nextMat;
-        }
-      }
-
-      // Ember-red heat glow during Stage 03 Bell-Type Annealing
-      matRawRod.emissiveIntensity = w3 * 1.55;
-      accentRed.intensity = w3 * 24;
-
-      // Stage 02: SLM drawing + moving flow pulses + sparks
+      // STAGE 02: SLM Wire Drawing (stationary capstans & frame; wire flow pulses only)
       drawGroup.visible = w2 > 0.02;
-      drawGroup.scale.setScalar(0.75 + w2 * 0.25);
-      drawGroup.rotation.y = Math.sin(t * 0.35) * 0.14;
-      capstans.forEach((cap, idx) => {
-        cap.rotation.y = t * (idx % 2 === 0 ? 2.4 : -2.4);
-      });
+      drawGroup.scale.setScalar(0.78 + w2 * 0.22);
       drawFlowBeads.forEach((bead, idx) => {
-        const u = ((t * 0.55 + idx / drawFlowBeads.length) % 1) - 0.5;
-        bead.position.set(u * 5.2, 0, 0);
+        const u = (t * 0.45 + idx / drawFlowBeads.length) % 1;
+        bead.position.set(-3.4 + u * 6.5, -0.46, 0.26);
       });
-      if (w2 > 0.45 && Math.random() < 0.72) {
-        emitSparks(new THREE.Vector3(-0.7 + Math.random() * 1.4, 0, 0.2), 4, 2.2);
-      }
 
-      // Stage 03: Bell-type furnace descends smoothly
+      // STAGE 03: Bell-Type Annealing (stationary coils + lowering heated outer bell hood)
       annealGroup.visible = w3 > 0.02;
-      annealGroup.position.y = (1 - w3) * 2.2;
-      annealGroup.rotation.z = t * 0.18;
+      annealGroup.scale.setScalar(0.8 + w3 * 0.2);
+      bellHoodGroup.position.y = (1 - w3) * 2.15;
+      matAnnealGlow.emissiveIntensity = 1.0 + w3 * 0.85 + Math.sin(t * 2.5) * 0.15;
+      accentRed.intensity = w3 * 22;
 
-      // Stage 04: Hot-dip galvanizing zinc bath + rotating guide rollers
+      // STAGE 04: Continuous Hot-Dip Galvanizing (bath + sinker + rising zinc vapor)
       galvGroup.visible = w4 > 0.02;
       galvGroup.scale.setScalar(0.8 + w4 * 0.2);
-      galvGroup.rotation.x = 0.16;
-      galvGroup.rotation.y = -0.18 + Math.sin(t * 0.4) * 0.08;
       galvRollers.forEach((gr) => {
-        gr.rotation.z -= dt * 2.4;
+        gr.rotation.z -= dt * 2.2;
       });
-      matBathGlow.emissiveIntensity = 1.35 + Math.sin(t * 3.0) * 0.3;
+      matBathGlow.emissiveIntensity = 1.25 + Math.sin(t * 3.0) * 0.28;
+      if (galvGroup.visible) {
+        const vArr = vaporGeo.attributes.position.array as Float32Array;
+        for (let i = 0; i < VAPOR_COUNT; i++) {
+          vArr[i * 3 + 1] += dt * (0.4 + (i % 5) * 0.08);
+          if (vArr[i * 3 + 1] > 1.75) vArr[i * 3 + 1] = -0.32;
+        }
+        vaporGeo.attributes.position.needsUpdate = true;
+      }
 
-      // Stage 05: Flattening rollers + sparks
+      // STAGE 05: Tandem Flattening Mill (horizontal rolls spin Z; vertical edgers spin Y)
       flatGroup.visible = w5 > 0.02;
-      flatGroup.scale.setScalar(0.8 + w5 * 0.2);
-      flatGroup.rotation.y = -0.25 + Math.sin(t * 0.4) * 0.08;
-      topRoller.rotation.z -= dt * 3.2;
-      botRoller.rotation.z += dt * 3.2;
-      if (w5 > 0.45 && Math.random() < 0.85) {
-        emitSparks(new THREE.Vector3(0, 0, 0.35), 5, 2.9);
-      }
+      flatGroup.scale.setScalar(0.78 + w5 * 0.22);
+      strRollers.forEach((sr, idx) => {
+        sr.rotation.z += dt * (idx % 2 === 0 ? -3.0 : 3.0);
+      });
+      standTopRolls.forEach((tr) => {
+        tr.rotation.z -= dt * 2.8;
+      });
+      standBotRolls.forEach((br) => {
+        br.rotation.z += dt * 2.8;
+      });
+      edgerFront.rotation.y += dt * 3.0;
+      edgerBack.rotation.y -= dt * 3.0;
 
-      // Stage 06: Electronic scale platform + scanning ruby probe
-      scaleGroup.visible = w6 > 0.02;
-      scaleGroup.position.y = -(1 - w6) * 0.8;
-      probeGroup.visible = w6 > 0.02;
-      probeGroup.position.x = Math.sin(t * 1.1) * 0.35;
-      probeGroup.position.y = (1 - w6) * 1.9 + 0.32 + Math.sin(t * 2.2) * 0.06;
+      // STAGE 06: Electronic Re-Coiling & Lab Probe
+      qcGroup.visible = w6 > 0.02;
+      qcGroup.scale.setScalar(0.8 + w6 * 0.2);
+      qcCoil.rotation.x -= dt * 0.9;
+      traverseGuide.position.x = 0.05 + Math.sin(t * 1.4) * 0.52;
+      probeGroup.position.y = (1 - w6) * 1.8 + 0.08 + Math.sin(t * 2.2) * 0.05;
+      probeGroup.position.x = Math.sin(t * 1.1) * 0.22;
 
-      // Stage 07: Finished Trio pulls forward cleanly
+      // STAGE 07: Finished Trio & Moisture-Proof Pack
       trioGroup.visible = w7 > 0.02;
-      trioGroup.scale.setScalar(0.75 + w7 * 0.28);
-      trioCopper.rotation.y = 0.45 + t * 0.24;
-      trioBrass.rotation.y = -0.25 - t * 0.22;
-      trioGalv.rotation.y = -0.5 + t * 0.24;
+      trioGroup.scale.setScalar(0.76 + w7 * 0.24);
+      trioCopper.rotation.y = 0.42 + t * 0.22;
+      trioBrass.rotation.y = -0.24 - t * 0.2;
+      trioGalv.rotation.y = -0.46 + t * 0.22;
+      polySleeve.rotation.z = t * 0.14;
+      matPolyWrap.opacity = 0.18 + Math.sin(t * 2.0) * 0.08;
 
-      // Fade bloom down slightly on Stage 07 for razor-sharp metallic edges
-      bloomPass.strength = 0.34 * (1 - w7 * 0.55);
+      // Soften bloom on Stage 07 so metallic turns stay razor-sharp
+      bloomPass.strength = 0.32 * (1 - w7 * 0.55);
 
-      // Spark physics integration
-      let activeSparkCount = 0;
-      for (let i = 0; i < SPARK_COUNT; i++) {
-        if (sparkLife[i] <= 0) {
-          sparkNormLife[i] = 0;
-          continue;
-        }
-        sparkLife[i] -= dt;
-        if (sparkLife[i] <= 0) {
-          sparkPos[i * 3 + 1] = -999;
-          sparkNormLife[i] = 0;
-          continue;
-        }
-        activeSparkCount++;
-        sparkNormLife[i] = sparkLife[i] / sparkMaxLife[i];
-        sparkVel[i * 3 + 1] -= 6.4 * dt;
-        sparkPos[i * 3] += sparkVel[i * 3] * dt;
-        sparkPos[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
-        sparkPos[i * 3 + 2] += sparkVel[i * 3 + 2] * dt;
-      }
-      sparkGeo.attributes.position.needsUpdate = true;
-      sparkGeo.attributes.aLife.needsUpdate = true;
-      sparkLight.intensity = activeSparkCount > 4 ? 12 : 0;
+      dustPoints.rotation.y = t * 0.018;
 
-      // Ambient dust gentle drift
-      dustPoints.rotation.y = t * 0.02;
-
-      // Gentle camera pull-back for Stage 07 Trio reveal
-      const targetCamZ = 8.9 + w7 * 1.15;
+      const targetCamZ = 9.2 + w7 * 0.9;
       camera.position.z += (targetCamZ - camera.position.z) * 0.08;
-      camera.lookAt(0, 0, 0);
+      camera.lookAt(0, -0.1, 0);
 
-      // Update 3D-projected callout labels for Stage 06 & Stage 07
-      projectCallout(dimRefs.current[0], new THREE.Vector3(0.42, 1.38, 0.2), w6);
-      projectCallout(dimRefs.current[1], new THREE.Vector3(1.2, -1.55, 0.35), w6);
-      projectCallout(dimRefs.current[2], new THREE.Vector3(-2.1, -1.25, 0), w7);
-      projectCallout(dimRefs.current[3], new THREE.Vector3(0.0, 1.35, 0.3), w7);
-      projectCallout(dimRefs.current[4], new THREE.Vector3(1.85, -1.25, 0), w7);
+      // 3D-projected callouts for Stages 06 & 07
+      projectCallout(dimRefs.current[0], new THREE.Vector3(0.45, 1.38, 0.2), w6);
+      projectCallout(dimRefs.current[1], new THREE.Vector3(1.45, -1.55, 0.6), w6);
+      projectCallout(dimRefs.current[2], new THREE.Vector3(-2.15, -1.08, 0.1), w7);
+      projectCallout(dimRefs.current[3], new THREE.Vector3(0.0, 1.42, 0.35), w7);
+      projectCallout(dimRefs.current[4], new THREE.Vector3(1.9, -1.08, 0.1), w7);
 
       composer.render();
     };
